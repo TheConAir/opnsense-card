@@ -2,6 +2,16 @@
 
 A Lovelace dashboard for monitoring OPNsense gateways, interface traffic, and system resources. An unofficial, security-focused fork of [Marlboro62/opnsense-card](https://github.com/Marlboro62/opnsense-card). Original design and copyright retained; licensed under AGPL-3.0.
 
+**Original project copyright © Marlboro62.** This fork was modified by TheConAir on December 15, 2026; see [CHANGELOG.md](CHANGELOG.md) for the changes.
+
+## Support the original developer
+
+If you find this card useful, consider supporting Marlboro62, the creator of the original OPNsense card:
+
+[Buy Me a Coffee](https://www.buymeacoffee.com/Marlboro62) · [Ko-fi](https://ko-fi.com/M4M2QL45X)
+
+Both links support the upstream developer, not this fork.
+
 [![CI](https://github.com/TheConAir/opnsense-card/actions/workflows/release.yml/badge.svg)](https://github.com/TheConAir/opnsense-card/actions/workflows/release.yml) [![Release](https://img.shields.io/github/v/release/TheConAir/opnsense-card)](https://github.com/TheConAir/opnsense-card/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 | Normal | Busy, update available | WAN offline |
