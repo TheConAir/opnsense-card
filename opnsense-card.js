@@ -5,7 +5,7 @@
  */
 
 (() => {
-const CARD_VERSION = "0.4.1";
+const CARD_VERSION = "0.4.2";
 
 
 const TEXT = {
@@ -31,6 +31,7 @@ const TEXT = {
     status: "État",
     install: "À installer",
     dhcp: "Baux DHCP du pare-feu",
+    externalDhcp: "Baux DHCP externes",
     load: "Charge",
     disk: "Disque",
     temperatureProbe: "Sonde {number}",
@@ -46,7 +47,7 @@ const TEXT = {
     disabled: "Désactivée",
     unknown: "Inconnu",
     unavailable: "Indisponible",
-    unmonitored: "En ligne · sans surveillance",
+    unmonitored: "En ligne · métriques indisponibles",
     jitter: "Gigue",
     gatewayDown: "{name} hors ligne",
     gatewaysDownOne: "{count} passerelle hors ligne",
@@ -72,6 +73,7 @@ const TEXT = {
       device: "Pare-feu OPNsense (vide = le premier)",
       prefix: "Sans intégration : début du nom des capteurs du package REST (vide = opnsense)",
       interfaces: "Interfaces affichées (vide = toutes celles qui ont des débits)",
+      dhcp_entity: "Capteur de baux DHCP externe (facultatif)",
       show_info: "Section Informations (uptime, version, baux DHCP, charge)",
       show_resources: "Section Ressources (CPU, RAM, disque, tables, températures)",
       show_gateways: "Section Passerelles (état, latence, pertes)",
@@ -108,6 +110,7 @@ const TEXT = {
     status: "Status",
     install: "Ready to install",
     dhcp: "Firewall DHCP leases",
+    externalDhcp: "External DHCP leases",
     load: "Load",
     disk: "Disk",
     temperatureProbe: "Probe {number}",
@@ -123,7 +126,7 @@ const TEXT = {
     disabled: "Disabled",
     unknown: "Unknown",
     unavailable: "Unavailable",
-    unmonitored: "Online · no monitoring",
+    unmonitored: "Online · metrics unavailable",
     jitter: "Jitter",
     gatewayDown: "{name} offline",
     gatewaysDownOne: "{count} gateway offline",
@@ -149,6 +152,7 @@ const TEXT = {
       device: "OPNsense firewall (leave blank to use the first detected)",
       prefix: "REST package sensor prefix (leave blank to use opnsense)",
       interfaces: "Interfaces to display (leave blank to show all with traffic data)",
+      dhcp_entity: "External DHCP lease-count sensor (optional)",
       show_info: "Information section (uptime, version, DHCP leases, load)",
       show_resources: "Resources section (CPU, RAM, disk, tables, temperatures)",
       show_gateways: "Gateways section (status, latency, packet loss)",
@@ -185,6 +189,7 @@ const TEXT = {
     status: "Stato",
     install: "Da installare",
     dhcp: "Lease DHCP del firewall",
+    externalDhcp: "Lease DHCP esterni",
     load: "Carico",
     disk: "Disco",
     temperatureProbe: "Sonda {number}",
@@ -200,7 +205,7 @@ const TEXT = {
     disabled: "Disabilitato",
     unknown: "Sconosciuto",
     unavailable: "Non disponibile",
-    unmonitored: "Online · senza monitoraggio",
+    unmonitored: "Online · metriche non disponibili",
     jitter: "Jitter",
     gatewayDown: "{name} offline",
     gatewaysDownOne: "{count} gateway offline",
@@ -226,6 +231,7 @@ const TEXT = {
       device: "Firewall OPNsense (se vuoto, usa il primo rilevato)",
       prefix: "Senza integrazione: prefisso dei sensori del pacchetto REST (se vuoto, usa opnsense)",
       interfaces: "Interfacce visualizzate (se vuoto, mostra tutte quelle con i dati di traffico)",
+      dhcp_entity: "Sensore esterno del numero di lease DHCP (facoltativo)",
       show_info: "Sezione Informazioni (tempo di attività, versione, lease DHCP, carico)",
       show_resources: "Sezione Risorse (CPU, RAM, disco, tabelle, temperature)",
       show_gateways: "Sezione Gateway (stato, latenza, perdita di pacchetti)",
@@ -557,6 +563,7 @@ const OPN_DEFAULTS = {
   icon: "mdi:wall-fire",
   icon_color: "",
   show_info: true, show_resources: true, show_gateways: true, show_interfaces: true, show_actions: false,
+  dhcp_entity: "",
   interfaces: [], // Interfaces to show; empty means all with traffic sensors.
   theme: "v2",
 };
@@ -782,8 +789,19 @@ class OpnsenseCard extends HTMLElement {
     const c = this._config, m = this._resolve();
     const language = cardLanguage(c.language, this._hass);
     const text = TEXT[language];
-    const ids = [...Object.values(m.roles), ...Object.values(m.ifaces).flatMap((i) => Object.values(i)), ...Object.values(m.gws).flatMap((g) => Object.values(g)), ...m.temps, m.update, m.notices, m.gwAll, m.traffic];
-    const sig = `${JSON.stringify([m.device, m.name, m.version, this._actionTarget("reboot"), this._actionTarget("halt")])}|${language}|${c.theme}|${this._hass.themes?.darkMode}|${this._armed}|${Math.floor(Date.now() / 60000)}|` + ids.map((id) => this._st(id)?.state ?? "-").join("|");
+    const externalDhcp = typeof c.dhcp_entity === "string" && c.dhcp_entity.trim() !== "";
+    const dhcpId = externalDhcp
+      ? (/^sensor\.[a-z0-9_]+$/.test(c.dhcp_entity) ? c.dhcp_entity : null)
+      : m.roles.dhcp;
+    const dhcpState = this._st(dhcpId);
+    const dhcpValue = typeof dhcpState?.state === "string" && dhcpState.state.trim() &&
+      !dhcpState.attributes?.restored ? this._num(dhcpId) : null;
+    const dhcp = Number.isSafeInteger(dhcpValue) && dhcpValue >= 0 ? dhcpValue : null;
+    const dhcpLabel = externalDhcp
+      ? dhcpState?.attributes?.friendly_name || text.externalDhcp
+      : text.dhcp;
+    const ids = [...Object.values(m.roles), ...Object.values(m.ifaces).flatMap((i) => Object.values(i)), ...Object.values(m.gws).flatMap((g) => Object.values(g)), ...m.temps, m.update, m.notices, m.gwAll, m.traffic, dhcpId];
+    const sig = `${JSON.stringify([m.device, m.name, m.version, dhcp, dhcpLabel, this._actionTarget("reboot"), this._actionTarget("halt")])}|${language}|${c.theme}|${this._hass.themes?.darkMode}|${this._armed}|${Math.floor(Date.now() / 60000)}|` + ids.map((id) => this._st(id)?.state ?? "-").join("|");
     if (sig === this._sig) return;
     this._sig = sig;
 
@@ -835,13 +853,13 @@ class OpnsenseCard extends HTMLElement {
     const boot = this._st(m.roles.boot)?.state;
     const uptime = boot ? since(boot, text, fmt) : null;
     const inst = upd?.attributes?.installed_version || m.version, last = upd?.attributes?.latest_version;
-    const dhcp = this._num(m.roles.dhcp), load = this._num(m.roles.load1);
+    const load = this._num(m.roles.load1);
     const info = c.show_info !== false ? [
       uptime ? `<div class="tile srv-t" data-entity="${esc(m.roles.boot)}"><div class="tile-l"><ha-icon icon="mdi:clock-start"></ha-icon>${text.uptime}</div><div class="tile-v opn-up">${uptime}</div></div>` : "",
       inst || upd ? `<div class="tile srv-t ${updOn ? "opn-upd" : ""}"${m.update ? ` data-entity="${esc(m.update)}"` : ""}><div class="tile-l"><ha-icon icon="${updOn ? "mdi:package-up" : "mdi:package-check"}"></ha-icon>OPNsense</div>
         <div class="srv-kv"><span>${updOn ? text.available : text.version}</span><b class="${updOn ? "bad" : ""}">${esc((updOn ? last : inst) || "—")}</b></div>
         ${upd ? `<div class="srv-kv"><span>${text.status}</span><b class="${updOn ? "bad" : updClass}">${updStatus}</b></div>` : ""}</div>` : "",
-      dhcp !== null ? `<div class="tile srv-t" data-entity="${esc(m.roles.dhcp)}"><div class="tile-l"><ha-icon icon="mdi:devices"></ha-icon>${text.dhcp}</div><div class="tile-v">${fmt(dhcp, 0)}</div></div>` : "",
+      dhcp !== null || externalDhcp ? `<div class="tile srv-t"${dhcpState ? ` data-entity="${esc(dhcpId)}"` : ""}><div class="tile-l"><ha-icon icon="mdi:devices"></ha-icon>${esc(dhcpLabel)}</div><div class="tile-v">${dhcp === null ? text.unavailable : fmt(dhcp, 0)}</div></div>` : "",
       load !== null ? `<div class="tile srv-t" data-entity="${esc(m.roles.load1)}"><div class="tile-l"><ha-icon icon="mdi:chart-line"></ha-icon>${text.load}</div><div class="tile-v">${fmt(load, 2)}</div></div>` : "",
     ].filter(Boolean) : [];
 
@@ -953,6 +971,7 @@ const OPN_SCHEMA = [
   { name: "device", selector: { device: { integration: "opnsense" } } },
   { name: "prefix", selector: { text: {} } },
   { name: "interfaces", selector: { text: { multiple: true } } },
+  { name: "dhcp_entity", selector: { entity: { domain: "sensor" } } },
   { name: "show_info", selector: { boolean: {} } },
   { name: "show_resources", selector: { boolean: {} } },
   { name: "show_gateways", selector: { boolean: {} } },

@@ -106,7 +106,7 @@ homeassistant:
   packages: !include_dir_named packages
 ```
 
-Replace all `https://192.168.1.1` URLs with the firewall's trusted HTTPS hostname. Keep `verify_ssl: true`. Check the configuration before restarting HA. The package targets OPNsense 25.7 or newer. Traffic appears after two samples (15-second polling) or after history is retrieved from `sensor.opnsense_traffic`. For latency, loss and jitter, enable gateway monitoring and configure a suitable monitor IP under System > Gateways > Configuration. The card indicates unmonitored gateways. Power controls are intentionally unsupported in REST mode.
+Replace all `https://192.168.1.1` URLs with the firewall's trusted HTTPS hostname. Keep `verify_ssl: true`. Check the configuration before restarting HA. The package targets OPNsense 25.7 or newer. Traffic appears after two samples (15-second polling) or after history is retrieved from `sensor.opnsense_traffic`. For latency, loss and jitter, enable gateway monitoring and configure a suitable monitor IP under System > Gateways > Configuration. The card indicates missing gateway metrics. With the integration backend, enable each gateway's delay, loss, and stddev entities in Home Assistant (disabled by default). Power controls are intentionally unsupported in REST mode.
 
 ## Options
 
@@ -118,6 +118,7 @@ Replace all `https://192.168.1.1` URLs with the firewall's trusted HTTPS hostnam
 | `device` | First discovered | Firewall to display; explicit selection required for power controls |
 | `prefix` | `opnsense` | REST sensor prefix |
 | `interfaces` | All | Interface filter |
+| `dhcp_entity` | Firewall leases | Optional explicit sensor entity ID from another DHCP server |
 | `show_info` | `true` | Information |
 | `show_resources` | `true` | Resource usage |
 | `show_gateways` | `true` | Gateways |
@@ -138,6 +139,17 @@ interfaces:
   - LAN
 show_actions: false
 ```
+
+### External DHCP server
+
+When another service (such as Technitium) manages DHCP, create or use an existing Home Assistant numeric lease-count sensor, then select it in the visual editor or configure:
+
+```yaml
+type: custom:opnsense-monitor
+dhcp_entity: sensor.technitium_dhcp_leases
+```
+
+The selected sensor supplies the count and display name. The card reads only Home Assistant state; it never calls the external DHCP API or handles API tokens. Missing, invalid, or unavailable readings remain unavailable rather than falling back to the firewall's lease count.
 
 Regional language tags (such as en-US, fr-FR or it-IT) are supported; unknown languages fall back to English. Select `auto` to follow the HA profile language. Custom names, gateway names and interface names are preserved. The editor updates the preview immediately.
 

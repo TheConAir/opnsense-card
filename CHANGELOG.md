@@ -2,6 +2,12 @@
 
 English release history for OPNsense Monitor. Upstream entries summarize the original release notes and commit history; the original Git history remains unchanged.
 
+## 0.4.2 - External DHCP and gateway data
+
+- Allow an explicit external lease-count sensor in the visual editor or YAML.
+- Treat unavailable external DHCP readings as unavailable instead of displaying a false zero.
+- Clarify that missing gateway metrics do not prove monitoring is disabled.
+
 ## 0.4.1 - Interface status accuracy
 
 - Distinguish disabled, disconnected, down, unknown, and unavailable interfaces.

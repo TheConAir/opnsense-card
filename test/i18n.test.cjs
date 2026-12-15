@@ -203,7 +203,7 @@ test("HACS discovery, uptime, locale formatting and gateway states", () => {
   assert.match(markup(card), /5,00 Mbit\/s/);
   assert.match(markup(card), /Latenza e perdita di pacchetti/);
   assert.match(markup(card), /gateway degradato/);
-  assert.match(markup(card), /Online · senza monitoraggio/);
+  assert.match(markup(card), /Online · metriche non disponibili/);
   assert.match(markup(card), /class="opn-if bad"[^>]+>.*Non operativa/);
   assert.match(markup(card), /Aggiornamento/);
   assert.match(markup(card), /26\.7\.8/);
@@ -319,6 +319,32 @@ test("interface labels distinguish known inactive links from missing or failed d
     assert.match(row, new RegExp(`<small>(?:<span class="bad">)?${expected}(?:</span>)?</small>`));
     assert.equal(row.includes('class="opn-if bad"'), bad);
   }
+});
+
+test("external DHCP sensor uses only the selected source and updates without a reload", () => {
+  const hass = integration();
+  const id = "sensor.technitium_dhcp_leases";
+  const card = render({ dhcp_entity: id, language: "en" }, hass);
+  assert.match(markup(card), /External DHCP leases<\/div><div class="tile-v">Unavailable/);
+  assert.doesNotMatch(markup(card), /12,345|98,765/);
+  for (const [value, expected] of [[27,"27"], [0,"0"], [42,"42"], ["unavailable","Unavailable"], [-1,"Unavailable"], ["","Unavailable"], [1.5,"Unavailable"]]) {
+    hass.states[id] = state(value, { friendly_name: "Technitium <DHCP>" });
+    card.hass = hass;
+    assert.match(markup(card), new RegExp(`data-entity="${id}"[^>]*>.*Technitium &lt;DHCP&gt;</div><div class="tile-v">${expected}</div>`));
+    assert.doesNotMatch(markup(card), /12,345|98,765|Technitium <DHCP>/);
+  }
+  hass.states[id] = state(12, { restored: true });
+  card.hass = hass;
+  assert.match(markup(card), /External DHCP leases<\/div><div class="tile-v">Unavailable/);
+  card.setConfig({ dhcp_entity: "", language: "en" });
+  assert.match(markup(card), /Firewall DHCP leases<\/div><div class="tile-v">12,345/);
+});
+
+test("selecting an external DHCP sensor does not discover a nonexistent firewall", () => {
+  const card = render({ dhcp_entity: "sensor.external", language: "en" }, {
+    states: { "sensor.external": state(12) }, entities: {},
+  });
+  assert.match(markup(card), /No OPNsense firewall found/);
 });
 
 test("English formats counts, decimals, uptime and rates with localized labels", () => {
