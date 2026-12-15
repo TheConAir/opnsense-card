@@ -2,7 +2,19 @@
 
 A Lovelace dashboard for monitoring OPNsense gateways, interface traffic, and system resources. An unofficial, security-focused fork of [Marlboro62/opnsense-card](https://github.com/Marlboro62/opnsense-card). Original design and copyright retained; licensed under AGPL-3.0.
 
-![Dashboard preview (upstream design)](images/opnsense.png)
+[![CI](https://github.com/TheConAir/opnsense-card/actions/workflows/release.yml/badge.svg)](https://github.com/TheConAir/opnsense-card/actions/workflows/release.yml) [![Release](https://img.shields.io/github/v/release/TheConAir/opnsense-card)](https://github.com/TheConAir/opnsense-card/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+
+| Normal | Busy, update available | WAN offline |
+| --- | --- | --- |
+| ![Normal firewall](https://raw.githubusercontent.com/TheConAir/opnsense-card/main/images/opnsense.png) | ![Busy firewall](https://raw.githubusercontent.com/TheConAir/opnsense-card/main/images/opnsense-charge.png) | ![WAN offline](https://raw.githubusercontent.com/TheConAir/opnsense-card/main/images/opnsense-wan.png) |
+
+| Light theme on desktop | REST package |
+| --- | --- |
+| ![Light theme](https://raw.githubusercontent.com/TheConAir/opnsense-card/main/images/opnsense-clair.png) | ![REST package](https://raw.githubusercontent.com/TheConAir/opnsense-card/main/images/opnsense-rest.png) |
+
+These upstream screenshots use simulated data and may contain French labels. The fork defaults to English. See the [demo source](docs/demo.html) or the [upstream online demo](https://marlboro62.github.io/opnsense-card/docs/demo.html) for the interactive preview.
+
+See [CHANGELOG.md](CHANGELOG.md) for the English release history.
 
 ## Features
 
@@ -13,6 +25,8 @@ A Lovelace dashboard for monitoring OPNsense gateways, interface traffic, and sy
 - English by default, French and Italian translations, or automatic profile language.
 - Three themes and a visual editor; no external frontend libraries.
 - Optional reboot/shutdown only with the integration, an explicitly selected firewall, and two-click confirmation. Disabled by default.
+
+The card automatically discovers sensors and hides missing data. Click an available entity to open its details in Home Assistant. WAN gateways sort first; a down gateway adds a red border. No button-card or card-mod dependency is required.
 
 ## Data sources
 
@@ -32,7 +46,9 @@ Use only one backend to avoid duplicate sensors.
 
 This fork uses the distinct card type `custom:opnsense-monitor`. Do not install an unreleased development branch on a production dashboard.
 
-After a tested release is available, add [this repository](https://github.com/TheConAir/opnsense-card) as a Dashboard custom repository in HACS. Alternatively, save the release's `opnsense-card.js` in `/config/www/` and add `/local/opnsense-card.js` as a JavaScript module under Settings > Dashboards > Resources. If using both the upstream and fork manually, use different filenames.
+In HACS, open the three-dot menu, select **Custom repositories**, add `https://github.com/TheConAir/opnsense-card`, and choose **Dashboard**. Search for **OPNsense Monitor (TheConAir)**, select a published release, and download it. Refresh the browser (Ctrl+F5).
+
+For manual installation, download `opnsense-card.js` from a [published release](https://github.com/TheConAir/opnsense-card/releases), save it to `/config/www/`, and add `/local/opnsense-card.js` as a JavaScript module under Settings > Dashboards > Resources. If using both the upstream and fork manually, use different filenames.
 
 ```yaml
 type: custom:opnsense-monitor
@@ -42,7 +58,7 @@ theme: ha
 show_actions: false
 ```
 
-### Integration backend (recommended)
+### Integration backend (most complete)
 
 1. Create a dedicated OPNsense API user under System > Access > Users.
 2. Install [hass-opnsense](https://github.com/travisghansen/hass-opnsense) through HACS.
@@ -50,11 +66,21 @@ show_actions: false
 4. Use an HTTPS hostname matching a certificate trusted by HA. Enable verification.
 5. Grant only necessary privileges; do not grant power-control privileges for monitoring. Consult the integration's documentation and your OPNsense version's ACLs.
 
-Select the desired device in the card editor if you have multiple firewalls. Power controls require explicit `show_actions: true` and a selected `device`; hiding controls does not revoke underlying API permissions.
+Select the desired device in the translated visual card editor if you have multiple firewalls. Interface rate and gateway sensors must be enabled in the integration; raw packet/error counters and additional disks are not required. Power controls require explicit `show_actions: true` and a selected `device`; hiding controls does not revoke underlying API permissions.
 
 ### REST backend
 
-The bundled [package](packages/opnsense.yaml) uses Home Assistant's built-in REST integration. The upstream permissions include Lobby: Dashboard, Diagnostics: System Activity, Reporting: Traffic, System: Gateways, and optionally System: Firmware. Gateway and firmware permissions may also allow changes; these are not strictly read-only. Remove the firmware block if you do not need it. Review privileges for your OPNsense version.
+The bundled [package](packages/opnsense.yaml) uses Home Assistant's built-in REST integration. Create a dedicated user and API key under System > Access > Users. The upstream ACL requirements are:
+
+| OPNsense privilege | Purpose |
+| --- | --- |
+| `Lobby: Dashboard` | Memory, disk, state table, buffers, swap, temperature, uptime and load |
+| `Diagnostics: System Activity` | CPU |
+| `Reporting: Traffic` | Interface rates |
+| `System: Gateways` | Gateway status, latency and loss |
+| `System: Firmware` (optional) | Firmware version and update availability |
+
+Gateway and firmware permissions may also authorize changes; they are not strictly read-only. Remove the firmware REST block and corresponding firmware update template if you do not need them. Review privileges for your OPNsense version. Do not grant reboot or shutdown privileges for monitoring.
 
 Add your dedicated key and secret to `secrets.yaml`:
 
@@ -70,7 +96,7 @@ homeassistant:
   packages: !include_dir_named packages
 ```
 
-Replace all `https://192.168.1.1` URLs with the firewall's trusted HTTPS hostname. Keep `verify_ssl: true`. Check the configuration before restarting HA. The package targets OPNsense 25.7 or newer. Traffic appears after two samples or after history is retrieved. Latency/loss requires gateway monitoring enabled. Power controls are intentionally unsupported in REST mode.
+Replace all `https://192.168.1.1` URLs with the firewall's trusted HTTPS hostname. Keep `verify_ssl: true`. Check the configuration before restarting HA. The package targets OPNsense 25.7 or newer. Traffic appears after two samples (15-second polling) or after history is retrieved from `sensor.opnsense_traffic`. For latency, loss and jitter, enable gateway monitoring and configure a suitable monitor IP under System > Gateways > Configuration. The card indicates unmonitored gateways. Power controls are intentionally unsupported in REST mode.
 
 ## Options
 
@@ -90,20 +116,37 @@ Replace all `https://192.168.1.1` URLs with the firewall's trusted HTTPS hostnam
 | `language` | `en` | en, fr, it, or auto |
 | `theme` | `v2` | Midnight blue; auto or ha also supported |
 
-Regional language tags are supported; unknown languages fall back to English. Entity names are preserved.
+For example, to show only WAN and LAN with the native Home Assistant theme:
+
+```yaml
+type: custom:opnsense-monitor
+title: Firewall
+language: en
+theme: ha
+interfaces:
+  - WAN
+  - LAN
+show_actions: false
+```
+
+Regional language tags (such as en-US, fr-FR or it-IT) are supported; unknown languages fall back to English. Select `auto` to follow the HA profile language. Custom names, gateway names and interface names are preserved. The editor updates the preview immediately.
 
 ## Development
 
-Plain JavaScript, HTML and CSS. The `TEXT` object contains translations; keep keys and interpolation placeholders consistent across languages. Run with Node.js 20+:
+Plain JavaScript, HTML and CSS. Add new languages to `TEXT` and `LANGUAGE_NAMES` in `opnsense-card.js`, preserving all existing keys, nested editor labels, and interpolation placeholders such as `{count}` and `{name}`. Language also controls number formatting and sorting. Run with Node.js 20+:
 
 ```sh
 node --check opnsense-card.js
 node --test
 ```
 
+## Support and related projects
+
+Report issues or feature requests in [this fork's Issues](https://github.com/TheConAir/opnsense-card/issues). Do not report fork-specific issues to the upstream maintainer. Related upstream projects: [HA Server Cards](https://github.com/Marlboro62/serveur-ha-card), [UPS Card](https://github.com/Marlboro62/onduleur-ups-card), and [Enedis Linky New](https://github.com/Marlboro62/content-card-linky-new).
+
 ## Attribution and license
 
-Original project: [Marlboro62/opnsense-card](https://github.com/Marlboro62/opnsense-card). Original design, screenshots, and source credited to Marlboro62. Report fork-specific issues here, not upstream. See [LICENSE](LICENSE) for AGPL-3.0 terms and retain the corresponding source and notices when distributing modifications.
+Original project: [Marlboro62/opnsense-card](https://github.com/Marlboro62/opnsense-card). Original design, screenshots, and source credited to Marlboro62; multilingual support also credits Davide Vito Grammatica. The upstream author notes that versions published before December 12, 2026 remain MIT-licensed. This fork is AGPL-3.0. [Support the original developer](https://www.buymeacoffee.com/Marlboro62) if you find their work useful. Report fork-specific issues here, not upstream. See [LICENSE](LICENSE) for AGPL-3.0 terms and retain the corresponding source and notices when distributing modifications.
 
 ## Backend security notes (hass-opnsense v1.4.2)
 

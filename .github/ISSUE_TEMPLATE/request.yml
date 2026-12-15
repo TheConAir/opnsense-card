@@ -1,34 +1,34 @@
-name: 💡 Demande
-description: Proposer une amélioration ou une nouvelle fonctionnalité
+name: 💡 Feature request
+description: Suggest an improvement or new feature
 title: "[REQUEST] "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Merci pour votre idée !
-        ⚠️ **Masquez vos informations personnelles** (adresse, ville, numéro de PDL, adresses IP, mots de passe, jetons) dans le texte et les captures.
+        Thank you for your suggestion!
+        ⚠️ **Redact sensitive information** (IP addresses, hostnames, API keys, passwords, tokens and personal details) in text and screenshots.
   - type: input
     id: element
     attributes:
-      label: Carte ou partie concernée
-      placeholder: "ex. : serveur-ha-dns-card"
+      label: Affected card or section
+      placeholder: "e.g. gateway status or interface traffic"
     validations:
       required: true
   - type: textarea
     id: demande
     attributes:
-      label: Votre demande
-      description: Ce que vous aimeriez voir ajouté ou changé.
+      label: Feature request
+      description: What you would like added or changed.
     validations:
       required: true
   - type: textarea
     id: usage
     attributes:
-      label: À quoi cela servirait
-      description: Votre cas d'usage, pour comprendre le besoin.
+      label: Use case
+      description: Describe how you would use this feature.
   - type: textarea
     id: exemple
     attributes:
-      label: Exemple ou capture
-      description: Une capture, un croquis ou une carte qui fait déjà ce que vous imaginez.
+      label: Example or screenshot
+      description: Attach a screenshot, sketch or example of the feature.

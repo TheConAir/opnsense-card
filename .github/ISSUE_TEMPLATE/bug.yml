@@ -1,54 +1,54 @@
 name: 🐞 Bug
-description: Signaler un problème (affichage, valeur fausse, erreur…)
+description: Report a problem (display, incorrect value, error)
 title: "[bug] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Merci de prendre le temps de signaler ce problème.
-        ⚠️ **Masquez vos informations personnelles** (adresse, ville, numéro de PDL, adresses IP, mots de passe, jetons) dans le texte et les captures.
+        Thank you for reporting this issue.
+        ⚠️ **Redact sensitive information** (IP addresses, hostnames, API keys, passwords, tokens and personal details) in text, logs and screenshots.
   - type: input
     id: element
     attributes:
-      label: Carte ou partie concernée
-      description: Le nom de la carte, de la page ou de l'option.
-      placeholder: "ex. : carte Météo, disposition WarC0zes"
+      label: Affected card or section
+      description: The card, page or option affected.
+      placeholder: "e.g. gateway status or interface traffic"
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Version
-      description: Visible dans HACS, dans la console du navigateur (F12) ou dans l'onglet Informations de l'add-on.
-      placeholder: "ex. : 3.8.0"
+      description: Shown in HACS or the browser console (F12).
+      placeholder: "e.g. 0.4.0"
     validations:
       required: true
   - type: input
     id: ha
     attributes:
-      label: Version de Home Assistant
-      placeholder: "ex. : 2026.10.2"
+      label: Home Assistant version
+      placeholder: "e.g. 2026.10.2"
   - type: textarea
     id: description
     attributes:
-      label: Description du problème
-      description: Ce qui se passe, et depuis quand.
+      label: Problem description
+      description: What happens, how to reproduce it, and when it started.
     validations:
       required: true
   - type: textarea
     id: attendu
     attributes:
-      label: Résultat attendu
-      description: Ce qui devrait s'afficher ou se passer.
+      label: Expected behavior
+      description: What should appear or happen.
   - type: textarea
     id: config
     attributes:
       label: Configuration
-      description: Le YAML de la carte (ou la configuration de l'add-on), sans données personnelles.
+      description: Card YAML or relevant configuration, with secrets removed.
       render: yaml
   - type: textarea
     id: captures
     attributes:
-      label: Captures d'écran et journaux
-      description: Glissez vos images ici. Pour les erreurs, copiez la console du navigateur (F12) ou le journal.
+      label: Screenshots and logs
+      description: Attach screenshots and relevant browser console (F12) or HA logs with secrets removed.
