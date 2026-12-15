@@ -5,9 +5,9 @@ const { test } = require("node:test");
 const { runInNewContext } = require("node:vm");
 
 const source = readFileSync(join(__dirname, "../opnsense-card.js"), "utf8");
-// La carte est enveloppée dans une fonction immédiate : on y ajoute « return TEXT; » pour lire les traductions.
+// Expose the translations inside the immediately invoked function for tests.
 const IIFE_END = /\}\)\(\);\s*$/;
-assert.match(source, IIFE_END, "opnsense-card.js doit se terminer par « })(); » pour que les tests puissent le charger");
+assert.match(source, IIFE_END, "opnsense-card.js must end in })(); for the test loader");
 
 class Element extends EventTarget {
   appendChild(child) { this.child = child; }
@@ -224,7 +224,7 @@ test("HACS discovery, uptime, locale formatting and gateway states", () => {
   assert.doesNotMatch(markup(card), /Firewall A|sensor\.fb_/);
 });
 
-test("REST discovery, history rates, sorting, optional services and localized probes", async () => {
+test("REST discovery, history rates, sorting and localized probes", async () => {
   const hass = rest();
   const card = render({ language: "it", prefix: "other" }, hass);
   await Promise.resolve();
@@ -247,7 +247,7 @@ test("REST discovery, history rates, sorting, optional services and localized pr
   assert.doesNotMatch(markup(card), /data-act=/);
 });
 
-test("actions require two clicks and keep their service targets in both data modes", () => {
+test("integration actions require two clicks and keep their explicit service target", () => {
   const { Card, timers } = loadCard();
   for (const [hass, config, domain, services, target] of [
     [integration(), { language: "it", show_actions: true, device: "fw" }, "opnsense", ["system_reboot", "system_halt"], { device_id: "fw" }],
@@ -386,4 +386,31 @@ test("reserved interface and gateway names cannot mutate prototypes", () => {
   const card = render({}, hass);
   assert.ok(Object.hasOwn(card._map.ifaces, "__proto__"));
   assert.ok(Object.hasOwn(card._map.gws, "constructor"));
+});
+
+test("expired confirmations cannot execute even when the timer has not fired", () => {
+  const hass = integration();
+  const calls = [];
+  hass.callService = (...args) => calls.push(args);
+  const card = render({ show_actions: true, device: "fw" }, hass);
+  const click = () => {
+    const event = new Event("click");
+    Object.defineProperty(event, "target", { value: { closest: () => ({ dataset: { act: "reboot" } }) } });
+    card.shadowRoot.dispatchEvent(event);
+  };
+  click();
+  card._armedUntil = Date.now() - 1;
+  click();
+  assert.equal(calls.length, 0);
+  click();
+  assert.equal(calls.length, 1);
+});
+
+test("hostile sensor labels and firmware text are escaped", () => {
+  const hass = integration();
+  hass.states["sensor.fb_gateway_wan_status"].attributes.friendly_name = "OPNsense Gateway <img src=x onerror=alert(1)> Status";
+  hass.states["update.fb_firmware"].attributes.latest_version = "<img src=x onerror=alert(1)>";
+  const html = markup(render({ language: "en" }, hass));
+  assert.doesNotMatch(html, /<img src=x/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });

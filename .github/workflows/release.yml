@@ -1,11 +1,7 @@
-name: Contrôle et release
+name: Validate and release
 
-# À chaque push sur main : contrôle de la carte, validation HACS, puis
-# création automatique du tag v<CARD_VERSION> et de la release s'ils n'existent
-# pas encore. Une version avec un tiret (0.2.0-beta) sort en pré-release.
-# Existing releases are not deleted or retagged by this workflow.
-# Pas de fichier joint à la release : HACS prend alors opnsense-card.js dans
-# le dépôt au tag de la version (le téléchargement des fichiers joints échoue dans HACS).
+# Tests and HACS validation must pass before publishing a new version.
+# Existing tags are not replaced.
 
 on:
   push:
@@ -18,29 +14,31 @@ permissions:
 
 jobs:
   controle:
-    name: Contrôle de la carte
+    name: Validate card
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 20
-      - name: Syntaxe JavaScript
+      - name: JavaScript syntax
         run: node --check opnsense-card.js
-      - name: Tests de la carte
+      - name: Card tests
         run: node --test
-      - name: Version de la carte
+      - name: Card version
         id: v
         run: |
           v=$(grep -oP 'CARD_VERSION = "\K[^"]+' opnsense-card.js)
-          [ -n "$v" ] || { echo "::error::CARD_VERSION introuvable"; exit 1; }
-          echo "Version de la carte : $v"
+          [ -n "$v" ] || { echo "::error::CARD_VERSION not found"; exit 1; }
+          echo "Card version : $v"
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
   hacs:
-    name: Validation HACS
+    name: HACS validation
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa
@@ -48,7 +46,7 @@ jobs:
           category: plugin
 
   release:
-    name: Publication de la release
+    name: Publish release
     needs: [controle, hacs]
     permissions:
       contents: write
@@ -59,14 +57,14 @@ jobs:
       VERSION: ${{ needs.controle.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Release déjà publiée ?
+      - name: Check existing release
         id: existe
         run: |
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "La release v$VERSION existe déjà : rien à publier."
+            echo "Release v$VERSION already exists."
             echo "existe=oui" >> "$GITHUB_OUTPUT"
           fi
-      - name: Créer le tag et la release
+      - name: Create tag and release
         if: steps.existe.outputs.existe != 'oui'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:

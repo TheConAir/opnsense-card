@@ -104,3 +104,7 @@ node --test
 ## Attribution and license
 
 Original project: [Marlboro62/opnsense-card](https://github.com/Marlboro62/opnsense-card). Original design, screenshots, and source credited to Marlboro62. Report fork-specific issues here, not upstream. See [LICENSE](LICENSE) for AGPL-3.0 terms and retain the corresponding source and notices when distributing modifications.
+
+## Backend security notes (hass-opnsense v1.4.2)
+
+The integration defaults to TLS verification enabled. It uses the local polling client aiopnsense 1.6.3. The upstream [granular permissions guide](https://github.com/travisghansen/hass-opnsense/blob/v1.4.2/docs/granular_permissions.md) requires System: Firmware even for base setup; that ACL can authorize firmware-changing operations. Do not describe it as a strictly read-only account. For monitoring only, prefer the bundled REST package with optional firmware access removed if the remaining ACLs are acceptable. Never grant Diagnostics: Reboot System or Diagnostics: Halt system for monitoring. Actual privileges must be verified on your firewall. This is not a complete audit of the upstream integration or its dependencies.

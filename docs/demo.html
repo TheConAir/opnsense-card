@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Carte OPNsense · démo</title>
-<meta name="description" content="Démonstration de la carte Lovelace OPNsense avec un pare-feu fictif.">
+<title>OPNsense Monitor · demo</title>
+<meta name="description" content="Demo of the OPNsense Lovelace monitoring card with a simulated firewall.">
 <style>
   :root {
     --bg: #0f1724; --panel: #172133; --line: #2a3850; --text: #e7edf5; --muted: #8fa0b8;
     --accent: #f26b1d; --accent2: #1d93e3; --btn: #1e2a3f; --btn-on: #2b3d5c;
-    /* Variables lues par les cartes en mode « Thème Home Assistant » */
+    /* Variables lues par les cartes en mode « Home Assistant theme » */
     --card-background-color: #1c1c1c; --primary-text-color: #e1e1e1;
     --secondary-text-color: #9b9b9b; --divider-color: rgba(225, 225, 225, .12);
     --ha-card-border-radius: 12px;
@@ -82,49 +82,48 @@
   <header class="top">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 6 8v7c0 6.5 4.2 11.3 10 13 5.8-1.7 10-6.5 10-13V8z" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round"/><path class="bolt" d="M17.5 9 11 18h4.5l-1.5 8 7-10h-4.6z"/></svg>
     <div>
-      <h1>Carte OPNsense <span class="badge" id="ver">démo</span></h1>
-      <p class="lead">Pare-feu fictif · données simulées, sans Home Assistant</p>
+      <h1>OPNsense Monitor <span class="badge" id="ver">demo</span></h1>
+      <p class="lead">Simulated firewall · no Home Assistant connection</p>
     </div>
     <nav class="links">
-      <a href="https://github.com/Marlboro62/opnsense-card">Dépôt GitHub</a>
-      <a href="https://github.com/Marlboro62/opnsense-card#installation">Installation</a>
+      <a href="https://github.com/TheConAir/opnsense-card">GitHub repository</a>
+      <a href="https://github.com/TheConAir/opnsense-card#installation">Installation</a>
     </nav>
   </header>
 
   <div class="grid">
-    <aside class="panel" aria-label="Réglages de la démo">
-      <h2>Pare-feu</h2>
-      <div class="ctl"><div class="ctl-l">Situation</div><div class="seg" data-key="opn">
-        <button data-v="ok"><i class="sw green"></i>Normal</button><button data-v="busy"><i class="sw orange"></i>Chargé, mise à jour</button><button data-v="wan"><i class="sw red"></i>WAN hors ligne</button></div></div>
-      <div class="ctl"><div class="ctl-l">Données</div><div class="seg" data-key="src">
-        <button data-v="int">Intégration OPNsense (HACS)</button><button data-v="rest">Package REST, sans intégration</button></div></div>
-      <h2>Affichage</h2>
+    <aside class="panel" aria-label="Demo settings">
+      <h2>Firewall</h2>
+      <div class="ctl"><div class="ctl-l">Scenario</div><div class="seg" data-key="opn">
+        <button data-v="ok"><i class="sw green"></i>Normal</button><button data-v="busy"><i class="sw orange"></i>Busy, update available</button><button data-v="wan"><i class="sw red"></i>WAN offline</button></div></div>
+      <div class="ctl"><div class="ctl-l">Data source</div><div class="seg" data-key="src">
+        <button data-v="int">OPNsense integration (HACS)</button><button data-v="rest">REST package, no integration</button></div></div>
+      <h2>Display</h2>
       <div class="ctl"><div class="ctl-l">Page</div><div class="seg" data-key="page">
-        <button data-v="dark"><i class="sw blue"></i>Sombre</button><button data-v="light"><i class="sw white"></i>Clair</button></div></div>
-      <div class="ctl"><div class="ctl-l">Couleurs de la carte (<code>theme</code>)</div><div class="seg" data-key="theme">
-        <button data-v="v2">MyElectricalData</button><button data-v="auto">MyElectricalData auto</button><button data-v="ha">Thème Home Assistant</button></div></div>
-      <div class="ctl"><div class="ctl-l">Langue de la carte (<code>language</code>)</div><div class="seg" data-key="language">
-        <button data-v="auto" title="Utilise la langue du navigateur dans la démo">Automatique</button><button data-v="fr" lang="fr">Français</button><button data-v="en" lang="en">English</button><button data-v="it" lang="it">Italiano</button></div></div>
-      <div class="ctl"><div class="ctl-l">Largeur</div><div class="seg" data-key="width">
-        <button data-v="mobile">Téléphone</button><button data-v="large">PC</button></div></div>
+        <button data-v="dark"><i class="sw blue"></i>Dark</button><button data-v="light"><i class="sw white"></i>Light</button></div></div>
+      <div class="ctl"><div class="ctl-l">Card colors (<code>theme</code>)</div><div class="seg" data-key="theme">
+        <button data-v="v2">MyElectricalData</button><button data-v="auto">MyElectricalData auto</button><button data-v="ha">Home Assistant theme</button></div></div>
+      <div class="ctl"><div class="ctl-l">Card language (<code>language</code>)</div><div class="seg" data-key="language">
+        <button data-v="auto" title="Uses your browser language in the demo">Automatic</button><button data-v="fr" lang="fr">Français</button><button data-v="en" lang="en">English</button><button data-v="it" lang="it">Italiano</button></div></div>
+      <div class="ctl"><div class="ctl-l">Width</div><div class="seg" data-key="width">
+        <button data-v="mobile">Phone</button><button data-v="large">PC</button></div></div>
     </aside>
 
     <main class="stage">
       <div class="frame" id="frame"></div>
-      <p class="hint">Cliquez deux fois sur « Redémarrer » ou « Arrêter » : rien n'est envoyé, la démo l'indique seulement. Avec le package REST, les débits apparaissent au deuxième relevé (toutes les 3 s ici).</p>
+      <p class="hint">All data is simulated. REST traffic rates appear after the second sample (every 3 seconds here).</p>
       <section class="panel">
-        <div class="yaml-h"><h2>Configuration</h2><button class="copy" id="copy">Copier</button></div>
+        <div class="yaml-h"><h2>Configuration</h2><button class="copy" id="copy">Copy</button></div>
         <pre id="yaml"></pre>
       </section>
     </main>
   </div>
 
-  <p class="note">Les chiffres, noms et adresses sont inventés et ne correspondent à aucune installation réelle. Dans Home Assistant, la carte
-    trouve vos capteurs automatiquement : voir le <a href="https://github.com/Marlboro62/opnsense-card#readme">README</a>.</p>
+  <p class="note">All numbers, names and addresses are simulated. In Home Assistant, the card automatically discovers sensors; see the <a href="https://github.com/TheConAir/opnsense-card#readme">README</a>.</p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- La carte, telle qu'elle est publiée dans le dépôt -->
+<!-- Card source from the repository -->
 <script src="../opnsense-card.js"></script>
 <script>
 (() => {
@@ -141,7 +140,7 @@
       attributeChangedCallback() { this._draw(); }
       _draw() {
         const name = (this.getAttribute("icon") || "").replace(/^mdi:/, "");
-        if (!name) return;
+        if (!/^[a-z0-9-]+$/.test(name)) return;
         const url = `https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/${name}.svg`;
         this.style.cssText += `;display:inline-block;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);flex:none;` +
           `background:currentColor;-webkit-mask:url(${url}) center/contain no-repeat;mask:url(${url}) center/contain no-repeat;`;
@@ -149,14 +148,14 @@
     });
   }
 
-  const defaults = { opn: "ok", src: "int", page: "dark", theme: "v2", language: "fr", width: "mobile" };
+  const defaults = { opn: "ok", src: "int", page: "dark", theme: "v2", language: "en", width: "mobile" };
   let state = { ...defaults };
-  try { state = { ...defaults, ...JSON.parse(localStorage.getItem("opnsense-card-demo") || "{}") }; } catch (e) { /* ignoré */ }
+  try { state = { ...defaults, ...JSON.parse(localStorage.getItem("opnsense-monitor-demo") || "{}") }; } catch (e) { /* ignored */ }
   const D = 86400e3;
   const iso = (ms) => new Date(Date.now() + ms).toISOString();
   const t0 = Date.now() / 1000;
 
-  // Débits simulés (octets par seconde) pour WAN, LAN, IOT, INVITES
+  // Simulated byte rates for WAN, LAN, IoT and guests
   const RATES = {
     ok: { WAN: [412e3, 58e3], LAN: [64e3, 431e3], IOT: [7.4e3, 21.8e3], INVITES: [400, 1200] },
     busy: { WAN: [11.85e6, 1.73e6], LAN: [1.79e6, 12.1e6], IOT: [7.4e3, 21.8e3], INVITES: [210e3, 2.6e6] },
@@ -228,12 +227,12 @@
     return {
       states: st, entities: ent, devices, services, themes: { darkMode: state.page === "dark" }, language: navigator.language,
       callService: (domain, service) => {
-        toast.textContent = `Démo : ${domain}.${service} (rien n'est envoyé ici).`;
+        toast.textContent = `Demo: ${domain}.${service} (no request is sent).`;
         toast.classList.add("on");
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => toast.classList.remove("on"), 2800);
       },
-      // Historique du capteur de trafic : un relevé 15 s plus tôt, pour afficher les débits tout de suite
+      // Traffic history: use a sample from 15 seconds earlier
       callApi: async () => [[{ state: traffic(Date.now() / 1000 - 15) }]],
     };
   }
@@ -247,9 +246,9 @@
     frame.dataset.width = state.width;
     document.querySelectorAll(".seg").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === state[seg.dataset.key]))));
     const list = configs();
-    document.getElementById("yaml").textContent = `type: custom:opnsense-monitor${state.theme !== "v2" ? `\ntheme: ${state.theme}` : ""}${state.language !== "fr" ? `\nlanguage: ${state.language}` : ""}`;
+    document.getElementById("yaml").textContent = `type: custom:opnsense-monitor${state.theme !== "v2" ? `\ntheme: ${state.theme}` : ""}${state.language !== "en" ? `\nlanguage: ${state.language}` : ""}`;
     if (!customElements.get("opnsense-monitor")) return;
-    // la carte garde les relevés de trafic : on la recrée quand la source ou la situation change
+    // Recreate card when the source or scenario changes
     const key = state.src + state.opn;
     if (rebuild !== false && frame.dataset.key !== key) {
       frame.replaceChildren(document.createElement("opnsense-monitor"));
@@ -263,22 +262,22 @@
     const b = ev.target.closest("button");
     if (!b) return;
     state[seg.dataset.key] = b.dataset.v;
-    try { localStorage.setItem("opnsense-card-demo", JSON.stringify(state)); } catch (e) { /* ignoré */ }
+    try { localStorage.setItem("opnsense-monitor-demo", JSON.stringify(state)); } catch (e) { /* ignored */ }
     render();
   }));
 
   document.getElementById("copy").addEventListener("click", async (ev) => {
-    try { await navigator.clipboard.writeText(document.getElementById("yaml").textContent); ev.target.textContent = "Copié ✓"; }
-    catch (e) { ev.target.textContent = "Sélectionnez le texte"; }
-    setTimeout(() => { ev.target.textContent = "Copier"; }, 1600);
+    try { await navigator.clipboard.writeText(document.getElementById("yaml").textContent); ev.target.textContent = "Copied ✓"; }
+    catch (e) { ev.target.textContent = "Select the text"; }
+    setTimeout(() => { ev.target.textContent = "Copy"; }, 1600);
   });
 
-  // nouveau relevé toutes les 3 s (comme Home Assistant qui met à jour les capteurs)
+  // Refresh simulated sensors every 3 seconds
   setInterval(() => { if (state.src === "rest") { const h = hass(); [...frame.children].forEach((el) => { el.hass = h; }); } }, 3000);
 
   fetch("../opnsense-card.js").then((r) => r.text()).then((t) => {
     const v = /CARD_VERSION = "([^"]+)"/.exec(t);
-    if (v) document.getElementById("ver").textContent = `v${v[1]} · démo`;
+    if (v) document.getElementById("ver").textContent = `v${v[1]} · demo`;
   }).catch(() => {});
 
   render();

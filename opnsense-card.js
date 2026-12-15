@@ -591,7 +591,7 @@ class OpnsenseCard extends HTMLElement {
 
   setConfig(config) {
     this._clearArm();
-    this._tr = null;
+    if (this._config?.prefix !== config?.prefix || this._config?.device !== config?.device) this._tr = null;
     this._config = { ...OPN_DEFAULTS, ...(config || {}) };
     this._map = null;
     this._sig = null;
@@ -631,7 +631,7 @@ class OpnsenseCard extends HTMLElement {
   }
 
   set hass(hass) {
-    if (this._hass?.entities !== hass.entities || this._hass?.devices !== hass.devices) this._map = null;
+    if (this._hass?.entities !== hass.entities || this._hass?.devices !== hass.devices) { this._map = null; this._sig = null; }
     this._hass = hass;
     this._render();
   }
@@ -780,7 +780,7 @@ class OpnsenseCard extends HTMLElement {
     const language = cardLanguage(c.language, this._hass);
     const text = TEXT[language];
     const ids = [...Object.values(m.roles), ...Object.values(m.ifaces).flatMap((i) => Object.values(i)), ...Object.values(m.gws).flatMap((g) => Object.values(g)), ...m.temps, m.update, m.notices, m.gwAll, m.traffic];
-    const sig = `${language}|${c.theme}|${this._hass.themes?.darkMode}|${this._armed}|${Math.floor(Date.now() / 60000)}|` + ids.map((id) => this._st(id)?.state ?? "-").join("|");
+    const sig = `${JSON.stringify([m.device, m.name, m.version, this._actionTarget("reboot"), this._actionTarget("halt")])}|${language}|${c.theme}|${this._hass.themes?.darkMode}|${this._armed}|${Math.floor(Date.now() / 60000)}|` + ids.map((id) => this._st(id)?.state ?? "-").join("|");
     if (sig === this._sig) return;
     this._sig = sig;
 
