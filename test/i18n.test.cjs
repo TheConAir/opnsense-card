@@ -204,7 +204,7 @@ test("HACS discovery, uptime, locale formatting and gateway states", () => {
   assert.match(markup(card), /Latenza e perdita di pacchetti/);
   assert.match(markup(card), /gateway degradato/);
   assert.match(markup(card), /Online · senza monitoraggio/);
-  assert.match(markup(card), /class="opn-if bad"[^>]+>.*Disconnessa/);
+  assert.match(markup(card), /class="opn-if bad"[^>]+>.*Non operativa/);
   assert.match(markup(card), /Aggiornamento/);
   assert.match(markup(card), /26\.7\.8/);
   assert.match(markup(card), /Avvisi/);
@@ -298,6 +298,27 @@ test("missing and unavailable entities render safely in the selected language", 
   assert.match(markup(card), /—/);
   assert.match(markup(render({ language: "it" }, { states: {} })), /Nessun firewall OPNsense trovato/);
   assert.match(markup(render({}, { states: {} })), /No OPNsense firewall found/);
+});
+
+test("interface labels distinguish known inactive links from missing or failed data", () => {
+  for (const [link, expected, bad] of [
+    ["up", "Connected", false],
+    ["disabled", "Disabled", false],
+    ["no carrier", "Disconnected", false],
+    ["disconnected", "Disconnected", false],
+    ["down", "Down", true],
+    ["unavailable", "Unavailable", false],
+    ["unknown", "Unknown", false],
+    ["unexpected", "Unknown", false],
+  ]) {
+    const hass = integration();
+    hass.states["sensor.fb_interface_wan_status"] = state(link);
+    const html = markup(render({ language: "en" }, hass));
+    const row = html.match(/<div class="opn-if [^>]+>.*?<\/small>/)?.[0];
+    assert.ok(row);
+    assert.match(row, new RegExp(`<small>(?:<span class="bad">)?${expected}(?:</span>)?</small>`));
+    assert.equal(row.includes('class="opn-if bad"'), bad);
+  }
 });
 
 test("English formats counts, decimals, uptime and rates with localized labels", () => {

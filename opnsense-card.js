@@ -5,7 +5,7 @@
  */
 
 (() => {
-const CARD_VERSION = "0.4.0";
+const CARD_VERSION = "0.4.1";
 
 
 const TEXT = {
@@ -30,7 +30,7 @@ const TEXT = {
     version: "Version",
     status: "État",
     install: "À installer",
-    dhcp: "Baux DHCP",
+    dhcp: "Baux DHCP du pare-feu",
     load: "Charge",
     disk: "Disque",
     temperatureProbe: "Sonde {number}",
@@ -55,6 +55,7 @@ const TEXT = {
     internetOk: "Internet OK",
     connected: "Connectée",
     disconnected: "Déconnectée",
+    interfaceDown: "Hors service",
     receivedSent: "Reçu · envoyé",
     received: "Reçu",
     sent: "Envoyé",
@@ -106,7 +107,7 @@ const TEXT = {
     version: "Version",
     status: "Status",
     install: "Ready to install",
-    dhcp: "DHCP leases",
+    dhcp: "Firewall DHCP leases",
     load: "Load",
     disk: "Disk",
     temperatureProbe: "Probe {number}",
@@ -131,6 +132,7 @@ const TEXT = {
     internetOk: "Internet OK",
     connected: "Connected",
     disconnected: "Disconnected",
+    interfaceDown: "Down",
     receivedSent: "Received · sent",
     received: "Received",
     sent: "Sent",
@@ -182,7 +184,7 @@ const TEXT = {
     version: "Versione",
     status: "Stato",
     install: "Da installare",
-    dhcp: "Lease DHCP",
+    dhcp: "Lease DHCP del firewall",
     load: "Carico",
     disk: "Disco",
     temperatureProbe: "Sonda {number}",
@@ -207,6 +209,7 @@ const TEXT = {
     internetOk: "Internet OK",
     connected: "Connessa",
     disconnected: "Disconnessa",
+    interfaceDown: "Non operativa",
     receivedSent: "Ricezione · invio",
     received: "Ricezione",
     sent: "Invio",
@@ -879,10 +882,15 @@ class OpnsenseCard extends HTMLElement {
       .map((i) => ({ ...i, name: this._label(i.in || i.out || i.status, /Interface (.+?) (?:Traffic|Status)/i, i.key), up: this._st(i.status)?.state, rin: this._bps(i.in), rout: this._bps(i.out) }));
     if (!ifs.length && m.traffic) ifs.push(...this._trafPack(m.traffic).filter((i) => !want.length || want.includes(i.name.toLowerCase())));
     const ifHtml = c.show_interfaces !== false ? ifs.sort(compareNames).map((i) => {
-      const down = i.up && !/^(up|active|connected|unknown|unavailable)$/i.test(i.up);
-      const status = i.up === null ? text.receivedSent : /^unavailable$/i.test(i.up) ? text.unavailable
-        : !i.up || /^unknown$/i.test(i.up) ? text.unknown : text.connected;
-      return `<div class="opn-if ${down ? "bad" : ""}" data-entity="${esc(i.in || i.out)}"><div class="opn-n"><b>${esc(i.name)}</b><small>${down ? `<span class="bad">${text.disconnected}</span>` : status}</small></div>
+      const link = typeof i.up === "string" ? i.up.toLowerCase().trim() : i.up;
+      const down = link === "down";
+      const status = link === null ? text.receivedSent
+        : link === "unavailable" ? text.unavailable
+        : link === "disabled" ? text.disabled
+        : link === "no carrier" || link === "disconnected" ? text.disconnected
+        : down ? text.interfaceDown
+        : /^(up|active|connected)$/.test(link || "") ? text.connected : text.unknown;
+      return `<div class="opn-if ${down ? "bad" : ""}" data-entity="${esc(i.in || i.out)}"><div class="opn-n"><b>${esc(i.name)}</b><small>${down ? `<span class="bad">${status}</span>` : status}</small></div>
         <span class="opn-r in" title="${esc(text.received)}"><ha-icon icon="mdi:arrow-down"></ha-icon>${bitrate(i.rin, fmt)}</span><span class="opn-r out" title="${esc(text.sent)}"><ha-icon icon="mdi:arrow-up"></ha-icon>${bitrate(i.rout, fmt)}</span></div>`;
     }).join("") : "";
 

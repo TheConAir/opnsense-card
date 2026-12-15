@@ -29,9 +29,9 @@ See [CHANGELOG.md](CHANGELOG.md) for the English release history.
 ## Features
 
 - Gateway status, latency, loss, and jitter; unknown gateway health is not marked healthy.
-- Incoming/outgoing interface traffic and link status.
+- Incoming/outgoing interface traffic and link status, distinguishing disabled, disconnected, down, and unavailable interfaces.
 - CPU, memory, disk, swap, firewall state table, network buffers, and temperatures.
-- Uptime, firmware status, DHCP lease counts and notices where available.
+- Uptime, firmware status, firewall DHCP lease counts and notices where available. External DHCP servers (such as Technitium) are not included in the firewall's count.
 - English by default, French and Italian translations, or automatic profile language.
 - Three themes and a visual editor; no external frontend libraries.
 - Optional reboot/shutdown only with the integration, an explicitly selected firewall, and two-click confirmation. Disabled by default.

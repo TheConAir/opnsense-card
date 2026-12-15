@@ -2,6 +2,13 @@
 
 English release history for OPNsense Monitor. Upstream entries summarize the original release notes and commit history; the original Git history remains unchanged.
 
+## 0.4.1 - Interface status accuracy
+
+- Distinguish disabled, disconnected, down, unknown, and unavailable interfaces.
+- Keep intentionally inactive ports neutral rather than marking them as faults.
+- Label the DHCP count as firewall leases to avoid confusion with external DHCP servers.
+- Cover the interface state distinctions in regression tests.
+
 ## 0.4.0 - TheConAir fork
 
 - English default and fallback, documentation, demo, issue templates and CI labels.
