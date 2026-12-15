@@ -1,221 +1,153 @@
-<p>
-  ☕ <strong>Si cette carte vous est utile, vous pouvez soutenir le projet :</strong>
-</p>
+# OPNsense Monitor for Home Assistant
 
-<div style="white-space: nowrap; line-height: 0;">
-  <a
-    href="https://www.buymeacoffee.com/Marlboro62"
-    target="_blank"
-    rel="noopener noreferrer"
-    style="display: inline-block; text-decoration: none; vertical-align: middle;"
-  ><img
-    src="https://img.buymeacoffee.com/button-api/?text=Offrir%20un%20caf%C3%A9&emoji=%E2%98%95&slug=Marlboro62&button_colour=FF5F5F&font_colour=ffffff&font_family=Cookie&outline_colour=000000&coffee_colour=FFDD00"
-    alt="Offrir un café sur Buy Me a Coffee"
-    height="45"
-    style="display: block; border: 0;"
-  ></a>&nbsp;&nbsp;<a
-    href="https://ko-fi.com/M4M2QL45X"
-    target="_blank"
-    rel="noopener noreferrer"
-    style="display: inline-block; text-decoration: none; vertical-align: middle;"
-  ><img
-    src="https://storage.ko-fi.com/cdn/kofi6.png?v=6"
-    alt="Soutenir le projet sur Ko-fi"
-    height="45"
-    style="display: block; border: 0;"
-  ></a>
-</div>
+A Lovelace dashboard for monitoring OPNsense gateways, interface traffic, and system resources. An unofficial, security-focused fork of [Marlboro62/opnsense-card](https://github.com/Marlboro62/opnsense-card). Original design and copyright retained; licensed under AGPL-3.0.
 
-# Carte OPNsense
+[![CI](https://github.com/TheConAir/opnsense-card/actions/workflows/release.yml/badge.svg)](https://github.com/TheConAir/opnsense-card/actions/workflows/release.yml) [![Release](https://img.shields.io/github/v/release/TheConAir/opnsense-card)](https://github.com/TheConAir/opnsense-card/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-[![Release](https://img.shields.io/github/v/release/Marlboro62/opnsense-card)](https://github.com/Marlboro62/opnsense-card/releases)
-[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz/)
-[![Marketplace Default](https://img.shields.io/badge/Marketplace-Default-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
-[![Licence](https://img.shields.io/github/license/Marlboro62/opnsense-card)](LICENSE)
-[![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5.svg)](https://www.home-assistant.io/)
-
-[![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/opnsense-card/release.yml?branch=main&label=CI)](https://github.com/Marlboro62/opnsense-card/actions/workflows/release.yml)
-[![Activité des commits](https://img.shields.io/github/commit-activity/y/Marlboro62/opnsense-card)](https://github.com/Marlboro62/opnsense-card/commits/main)
-[![Forum HACF](https://img.shields.io/badge/forum-HACF-green.svg)](https://forum.hacf.fr/t/84944)
-
-Carte Lovelace pour suivre un pare-feu **OPNsense** dans Home Assistant : passerelles, débits des interfaces, ressources, mise à jour, redémarrage. Elle a le style des cartes MyElectricalData new ([Carte Enedis Linky New](https://github.com/Marlboro62/content-card-linky-new)) et des [Cartes Serveur HA](https://github.com/Marlboro62/serveur-ha-card) : thème bleu nuit, version claire, ou thème Home Assistant. Elle s'affiche **en français, en anglais ou en italien**, ou dans la langue de votre profil Home Assistant (option `language`).
-
-**Aucune dépendance** : pas de button-card ni de card-mod. Les capteurs sont **détectés automatiquement**, et chaque élément sans capteur est simplement masqué.
-
-| Normal | Chargé, mise à jour | WAN hors ligne |
+| Normal | Busy, update available | WAN offline |
 | --- | --- | --- |
-| ![OPNsense](https://raw.githubusercontent.com/Marlboro62/opnsense-card/main/images/opnsense.png) | ![OPNsense chargé](https://raw.githubusercontent.com/Marlboro62/opnsense-card/main/images/opnsense-charge.png) | ![WAN hors ligne](https://raw.githubusercontent.com/Marlboro62/opnsense-card/main/images/opnsense-wan.png) |
+| ![Normal firewall](https://raw.githubusercontent.com/TheConAir/opnsense-card/main/images/opnsense.png) | ![Busy firewall](https://raw.githubusercontent.com/TheConAir/opnsense-card/main/images/opnsense-charge.png) | ![WAN offline](https://raw.githubusercontent.com/TheConAir/opnsense-card/main/images/opnsense-wan.png) |
 
-| Clair, sur PC | Sans intégration (package REST) |
+| Light theme on desktop | REST package |
 | --- | --- |
-| ![OPNsense clair](https://raw.githubusercontent.com/Marlboro62/opnsense-card/main/images/opnsense-clair.png) | ![Package REST](https://raw.githubusercontent.com/Marlboro62/opnsense-card/main/images/opnsense-rest.png) |
+| ![Light theme](https://raw.githubusercontent.com/TheConAir/opnsense-card/main/images/opnsense-clair.png) | ![REST package](https://raw.githubusercontent.com/TheConAir/opnsense-card/main/images/opnsense-rest.png) |
 
-*Aperçus réalisés avec la démo et des valeurs fictives (noms, adresses IP et débits inventés).*
+These upstream screenshots use simulated data and may contain French labels. The fork defaults to English. See the [demo source](docs/demo.html) or the [upstream online demo](https://marlboro62.github.io/opnsense-card/docs/demo.html) for the interactive preview.
 
-**[▶ Essayer la démo en ligne](https://marlboro62.github.io/opnsense-card/docs/demo.html)** : pare-feu normal, chargé avec une mise à jour, ou WAN hors ligne, avec l'intégration ou le package REST, en français, en anglais ou en italien, en sombre ou clair, sur téléphone ou PC.
+See [CHANGELOG.md](CHANGELOG.md) for the English release history.
 
-## Ce qu'elle affiche
+## Features
 
-- **En-tête** : nom et version, état d'Internet, voyants **Passerelles** (rouge si une passerelle est hors ligne), **Mise à jour** et **Alertes** (notifications en attente dans OPNsense). La carte prend une bordure rouge quand une passerelle tombe.
-- **Informations** : uptime, version installée ou disponible, baux DHCP, charge du processeur.
-- **Ressources** : CPU, RAM (utilisée / totale), disque, table d'états pf, tampons réseau (mbuf), swap, et les températures remontées par OPNsense.
-- **Passerelles** : état (en ligne, latence, pertes, hors ligne), latence, pertes et gigue, le WAN en premier.
-- **Interfaces** : débit reçu et envoyé de chaque interface, en kbit/s, Mbit/s ou Gbit/s, et interface déconnectée en rouge.
-- **Actions** : **Redémarrer** et **Arrêter** le pare-feu, avec **un second clic dans les 5 secondes** pour confirmer.
+- Gateway status, latency, loss, and jitter; unknown gateway health is not marked healthy.
+- Incoming/outgoing interface traffic and link status.
+- CPU, memory, disk, swap, firewall state table, network buffers, and temperatures.
+- Uptime, firmware status, DHCP lease counts and notices where available.
+- English by default, French and Italian translations, or automatic profile language.
+- Three themes and a visual editor; no external frontend libraries.
+- Optional reboot/shutdown only with the integration, an explicitly selected firewall, and two-click confirmation. Disabled by default.
 
-Un clic sur un élément ouvre la fiche de l'entité dans Home Assistant.
+The card automatically discovers sensors and hides missing data. Click an available entity to open its details in Home Assistant. WAN gateways sort first; a down gateway adds a red border. No button-card or card-mod dependency is required.
 
-## Deux façons d'obtenir les données
+## Data sources
 
-| | Intégration OPNsense (HACS) | Package REST, sans intégration |
-| --- | --- | --- |
-| Installation | depuis l'interface de Home Assistant, sans YAML | un fichier YAML et deux lignes dans `secrets.yaml` |
-| Passerelles et interfaces | toutes, détectées | toutes, détectées |
-| Températures | toutes les sondes | la première sonde |
-| Baux DHCP, alertes | oui | non |
-| Redémarrer, arrêter | oui (selon les privilèges) | en option (`rest_command`) |
+Home Assistant retrieves data from OPNsense. The card reads Home Assistant entities; firewall API credentials never need to be provided to the card.
 
-**Conseil** : l'intégration est la plus simple et la plus complète. Le package sert si vous ne voulez pas, ou ne pouvez pas, installer d'intégration HACS. N'utilisez pas les deux en même temps (les capteurs seraient en double).
+| Feature | OPNsense HACS integration | REST package |
+|---|---|---|
+| Setup | Home Assistant UI | YAML |
+| Gateways/interfaces | Automatic | Automatic |
+| Temperatures | All available | First probe |
+| DHCP and notices | Yes | No |
+| Power controls | Optional, off by default | Not supported |
 
-> La carte n'appelle pas l'API d'OPNsense elle-même : le navigateur bloquerait ces appels (CORS, certificat auto-signé), et la clé d'API serait lisible par tous ceux qui ouvrent le tableau de bord. C'est toujours Home Assistant qui interroge OPNsense.
+Use only one backend to avoid duplicate sensors.
 
-## Installation de la carte
+## Installation
 
-### Avec HACS (recommandé)
+This fork uses the distinct card type `custom:opnsense-monitor`. Do not install an unreleased development branch on a production dashboard.
 
-1. Dans HACS, cherchez **Carte OPNsense** et installez-la.
-2. Rechargez la page (Ctrl+F5).
+In HACS, open the three-dot menu, select **Custom repositories**, add `https://github.com/TheConAir/opnsense-card`, and choose **Dashboard**. Search for **OPNsense Monitor (TheConAir)**, select a published release, and download it. Refresh the browser (Ctrl+F5).
 
-Si la carte n'apparaît pas encore dans la recherche de HACS, ajoutez le dépôt à la main : menu **⋮** → **Dépôts personnalisés**, adresse `https://github.com/Marlboro62/opnsense-card`, type **Tableau de bord** (Dashboard), puis cherchez **Carte OPNsense**.
-
-### Manuellement
-
-1. Téléchargez [`opnsense-card.js`](https://raw.githubusercontent.com/Marlboro62/opnsense-card/main/opnsense-card.js) (clic droit → Enregistrer sous) et copiez-le dans `/config/www/`.
-2. **Paramètres → Tableaux de bord → ⋮ → Ressources → Ajouter une ressource** : URL `/local/opnsense-card.js`, type **Module JavaScript**.
-3. Rechargez la page (Ctrl+F5).
-
-Puis ajoutez la carte :
+For manual installation, download `opnsense-card.js` from a [published release](https://github.com/TheConAir/opnsense-card/releases), save it to `/config/www/`, and add `/local/opnsense-card.js` as a JavaScript module under Settings > Dashboards > Resources. If using both the upstream and fork manually, use different filenames.
 
 ```yaml
-type: custom:opnsense-card
+type: custom:opnsense-monitor
+title: OPNsense
+language: en
+theme: ha
+show_actions: false
 ```
 
-La carte a un **éditeur visuel**, traduit lui aussi : il suit la langue choisie dans l'option `language`.
+### Integration backend (most complete)
 
-## Avec l'intégration OPNsense (HACS)
+1. Create a dedicated OPNsense API user under System > Access > Users.
+2. Install [hass-opnsense](https://github.com/travisghansen/hass-opnsense) through HACS.
+3. Restart HA and add the OPNsense integration under Settings > Devices & services.
+4. Use an HTTPS hostname matching a certificate trusted by HA. Enable verification.
+5. Grant only necessary privileges; do not grant power-control privileges for monitoring. Consult the integration's documentation and your OPNsense version's ACLs.
 
-1. Dans OPNsense, **Système → Accès → Utilisateurs** : créez un utilisateur pour Home Assistant et sa **clé d'API** (icône de clé). Les privilèges nécessaires sont décrits dans la [documentation de l'intégration](https://github.com/travisghansen/hass-opnsense#readme).
-2. Dans HACS, installez **OPNsense** ([travisghansen/hass-opnsense](https://github.com/travisghansen/hass-opnsense)), puis redémarrez Home Assistant.
-3. **Paramètres → Appareils et services → Ajouter une intégration → OPNsense** : adresse du pare-feu, clé et secret.
+Select the desired device in the translated visual card editor if you have multiple firewalls. Interface rate and gateway sensors must be enabled in the integration; raw packet/error counters and additional disks are not required. Power controls require explicit `show_actions: true` and a selected `device`; hiding controls does not revoke underlying API permissions.
 
-La carte trouve seule le pare-feu ; avec plusieurs pare-feu, choisissez-le dans l'éditeur (`device`). Les débits des interfaces et l'état des passerelles sont activés par défaut dans l'intégration ; les compteurs (octets, paquets, erreurs) et les autres disques sont désactivés par défaut, la carte n'en a pas besoin.
+### REST backend
 
-## Sans intégration : le package REST
+The bundled [package](packages/opnsense.yaml) uses Home Assistant's built-in REST integration. Create a dedicated user and API key under System > Access > Users. The upstream ACL requirements are:
 
-Le fichier [`packages/opnsense.yaml`](packages/opnsense.yaml) crée les capteurs avec l'intégration REST de base de Home Assistant. **Seule l'adresse du pare-feu est à indiquer** : toutes les passerelles et toutes les interfaces sont lues automatiquement, et la carte calcule elle-même les débits.
+| OPNsense privilege | Purpose |
+| --- | --- |
+| `Lobby: Dashboard` | Memory, disk, state table, buffers, swap, temperature, uptime and load |
+| `Diagnostics: System Activity` | CPU |
+| `Reporting: Traffic` | Interface rates |
+| `System: Gateways` | Gateway status, latency and loss |
+| `System: Firmware` (optional) | Firmware version and update availability |
 
-1. **Dans OPNsense**, **Système → Accès → Utilisateurs** : créez un utilisateur dédié (par exemple `homeassistant`), avec ces privilèges (champ de recherche pour les trouver, les noms peuvent être traduits) :
+Gateway and firmware permissions may also authorize changes; they are not strictly read-only. Remove the firmware REST block and corresponding firmware update template if you do not need them. Review privileges for your OPNsense version. Do not grant reboot or shutdown privileges for monitoring.
 
-   | Privilège | Pour |
-   | --- | --- |
-   | `Lobby: Dashboard` | mémoire, disque, table d'états, tampons, swap, température, uptime, charge |
-   | `Diagnostics: System Activity` | CPU |
-   | `Reporting: Traffic` | débits des interfaces |
-   | `System: Gateways` | état, latence et pertes des passerelles |
-   | `System: Firmware` (facultatif) | version et mise à jour |
+Add your dedicated key and secret to `secrets.yaml`:
 
-   `System: Gateways` et `System: Firmware` permettent aussi de **modifier** les passerelles et de lancer une mise à jour : sans `System: Firmware`, retirez le bloc « Version d'OPNsense » du package. Créez ensuite la **clé d'API** de cet utilisateur (icône de clé) : OPNsense télécharge un fichier avec la clé et le secret.
-2. **Dans `/config/secrets.yaml`** :
+```yaml
+opnsense_api_key: "YOUR_KEY"
+opnsense_api_secret: "YOUR_SECRET"
+```
 
-   ```yaml
-   opnsense_api_key: "la clé"
-   opnsense_api_secret: "le secret"
-   ```
+Copy the package to `/config/packages/` and enable packages if needed:
 
-3. Copiez [`opnsense.yaml`](packages/opnsense.yaml) dans `/config/packages/`, et activez les packages dans `configuration.yaml` si ce n'est pas déjà fait :
+```yaml
+homeassistant:
+  packages: !include_dir_named packages
+```
 
-   ```yaml
-   homeassistant:
-     packages: !include_dir_named packages
-   ```
-
-4. Dans le fichier, remplacez partout `https://192.168.1.1` par l'adresse de votre OPNsense (« Remplacer tout »).
-5. **Outils de développement → YAML → Vérifier la configuration**, puis redémarrez Home Assistant.
-
-La carte trouve ces capteurs toute seule. Les débits s'affichent au deuxième relevé (15 secondes), ou tout de suite si l'historique du capteur `sensor.opnsense_traffic` existe déjà.
-
-Latence, pertes et gigue d'une passerelle ne s'affichent que si sa **surveillance** est active dans OPNsense (**Système → Passerelles → Configuration**, décocher « Désactiver la surveillance de la passerelle » et indiquer une **IP de surveillance**, par exemple `1.1.1.1`) ; sinon la carte indique « sans surveillance ».
-
-**Redémarrer et Arrêter** : les boutons n'apparaissent que si vous décommentez le bloc `rest_command` en bas du package et donnez à l'utilisateur les privilèges `Diagnostics: Reboot System` et `Diagnostics: Halt system`. Sans cela, l'utilisateur d'API ne peut pas couper le pare-feu.
-
-Les adresses de l'API du package sont celles d'OPNsense 25.7 et plus récent ; pour une version plus ancienne, le haut du fichier indique les noms à changer.
+Replace all `https://192.168.1.1` URLs with the firewall's trusted HTTPS hostname. Keep `verify_ssl: true`. Check the configuration before restarting HA. The package targets OPNsense 25.7 or newer. Traffic appears after two samples (15-second polling) or after history is retrieved from `sensor.opnsense_traffic`. For latency, loss and jitter, enable gateway monitoring and configure a suitable monitor IP under System > Gateways > Configuration. The card indicates unmonitored gateways. Power controls are intentionally unsupported in REST mode.
 
 ## Options
 
-| Option | Rôle | Défaut |
-| --- | --- | --- |
-| `title`, `icon`, `icon_color` | En-tête | nom du pare-feu, `mdi:wall-fire` |
-| `device` | Pare-feu affiché (intégration) | le premier trouvé |
-| `prefix` | Package REST : début du nom des capteurs, si vous les avez renommés | `opnsense` |
-| `interfaces` | Interfaces affichées (nom, par exemple `WAN`, `LAN`) | toutes |
-| `show_info`, `show_resources`, `show_gateways`, `show_interfaces`, `show_actions` | Afficher chaque partie | `true` |
-| `language` | Langue de la carte et de son éditeur : `fr` (français), `en` (anglais), `it` (italien) ou `auto` (langue du profil Home Assistant) | `fr` |
-| `theme` | `v2` (bleu nuit MyElectricalData), `auto` (clair ou sombre selon Home Assistant) ou `ha` (thème Home Assistant) | `v2` |
+| Option | Default | Description |
+|---|---|---|
+| `title` | Firewall name | Card heading |
+| `icon` | `mdi:wall-fire` | Heading icon |
+| `icon_color` | Theme accent | CSS color |
+| `device` | First discovered | Firewall to display; explicit selection required for power controls |
+| `prefix` | `opnsense` | REST sensor prefix |
+| `interfaces` | All | Interface filter |
+| `show_info` | `true` | Information |
+| `show_resources` | `true` | Resource usage |
+| `show_gateways` | `true` | Gateways |
+| `show_interfaces` | `true` | Interface rates |
+| `show_actions` | `false` | Optional integration power controls |
+| `language` | `en` | en, fr, it, or auto |
+| `theme` | `v2` | Midnight blue; auto or ha also supported |
 
-Exemple :
+For example, to show only WAN and LAN with the native Home Assistant theme:
 
 ```yaml
-type: custom:opnsense-card
-title: Pare-feu
-language: it
+type: custom:opnsense-monitor
+title: Firewall
+language: en
+theme: ha
 interfaces:
   - WAN
   - LAN
 show_actions: false
 ```
 
-Sans option `language`, la carte reste en français, comme avant la version 0.3.0.
-Les variantes régionales (`fr-FR`, `en-US`, `en-GB`, `it-IT`…) utilisent la traduction
-de leur langue de base. Une langue non prise en charge ou une valeur invalide revient au français. Le
-sélecteur de l'éditeur met l'aperçu à jour immédiatement. Avec `auto`, la démo utilise la
-langue du navigateur pour simuler celle du profil Home Assistant.
+Regional language tags (such as en-US, fr-FR or it-IT) are supported; unknown languages fall back to English. Select `auto` to follow the HA profile language. Custom names, gateway names and interface names are preserved. The editor updates the preview immediately.
 
-Les noms personnalisés, les noms des passerelles et les noms des interfaces sont conservés.
-Le sélecteur de cartes, les contrôles natifs de l'éditeur et les notifications de services
-suivent la langue de Home Assistant.
+## Development
 
-### Ajouter une traduction
+Plain JavaScript, HTML and CSS. Add new languages to `TEXT` and `LANGUAGE_NAMES` in `opnsense-card.js`, preserving all existing keys, nested editor labels, and interpolation placeholders such as `{count}` and `{name}`. Language also controls number formatting and sorting. Run with Node.js 20+:
 
-Dans [`opnsense-card.js`](opnsense-card.js), ajoutez le code de la langue à `TEXT` et son
-nom natif à `LANGUAGE_NAMES`. Reprenez toutes les clés de `fr`, y compris celles de
-`editor`, et conservez les variables telles que `{count}` et `{name}`. Le code de langue
-sert également à formater les nombres et à trier les passerelles et les interfaces.
-Lancez `node --test` (Node.js 20) pour vérifier notamment la parité des clés et des variables.
+```sh
+node --check opnsense-card.js
+node --test
+```
 
-## Support
+## Support and related projects
 
-Questions et problèmes : uniquement via les [issues GitHub](https://github.com/Marlboro62/opnsense-card/issues).
+Report issues or feature requests in [this fork's Issues](https://github.com/TheConAir/opnsense-card/issues). Do not report fork-specific issues to the upstream maintainer. Related upstream projects: [HA Server Cards](https://github.com/Marlboro62/serveur-ha-card), [UPS Card](https://github.com/Marlboro62/onduleur-ups-card), and [Enedis Linky New](https://github.com/Marlboro62/content-card-linky-new).
 
-## Voir aussi
+## Attribution and license
 
-[Cartes Serveur HA](https://github.com/Marlboro62/serveur-ha-card) · [Carte Onduleur UPS](https://github.com/Marlboro62/onduleur-ups-card) · [Carte Enedis Linky New](https://github.com/Marlboro62/content-card-linky-new)
+Original project: [Marlboro62/opnsense-card](https://github.com/Marlboro62/opnsense-card). Original design, screenshots, and source credited to Marlboro62; multilingual support also credits Davide Vito Grammatica. The upstream author notes that versions published before December 12, 2026 remain MIT-licensed. This fork is AGPL-3.0. [Support the original developer](https://www.buymeacoffee.com/Marlboro62) if you find their work useful. Report fork-specific issues here, not upstream. See [LICENSE](LICENSE) for AGPL-3.0 terms and retain the corresponding source and notices when distributing modifications.
 
-## Licence
+## Backend security notes (hass-opnsense v1.4.2)
 
-AGPL-3.0 ([LICENSE](LICENSE)). Les versions publiées avant le 12/12/2026 restent sous licence MIT.
-
-## Nom du projet et forks
-
-Ce dépôt est la seule source officielle de **Carte OPNsense** (releases, HACS, support),
-maintenu par [Marlboro62](https://github.com/Marlboro62).
-
-La licence AGPL-3.0 autorise à copier, modifier et redistribuer le code, à condition de rester sous AGPL-3.0, de publier le code source de la version modifiée (y compris pour un service accessible par le réseau) et de conserver les mentions de copyright. Si vous publiez une version modifiée :
-
-- gardez les mentions de copyright du fichier [`LICENSE`](https://github.com/Marlboro62/opnsense-card/blob/main/LICENSE) (© Marlboro62) ;
-- **donnez-lui un autre nom** et d'autres types de carte (`custom:opnsense-card` sont ceux de ce dépôt) :
-  Home Assistant ne peut pas charger deux cartes du même type, et personne ne doit confondre les deux versions dans HACS ;
-- ne la présentez pas comme la version officielle et n'orientez pas vers ce dépôt les demandes
-  de support qui concernent votre version.
-
-Une correction ou une idée ? Les **pull requests** et les **issues** sont les bienvenues ici :
-elles profitent à tous les utilisateurs.
+The integration defaults to TLS verification enabled. It uses the local polling client aiopnsense 1.6.3. The upstream [granular permissions guide](https://github.com/travisghansen/hass-opnsense/blob/v1.4.2/docs/granular_permissions.md) requires System: Firmware even for base setup; that ACL can authorize firmware-changing operations. Do not describe it as a strictly read-only account. For monitoring only, prefer the bundled REST package with optional firmware access removed if the remaining ACLs are acceptable. Never grant Diagnostics: Reboot System or Diagnostics: Halt system for monitoring. Actual privileges must be verified on your firewall. This is not a complete audit of the upstream integration or its dependencies.

@@ -1,21 +1,16 @@
-/*
- * Carte OPNsense (custom:opnsense-card) pour Home Assistant, au style des cartes
- * MyElectricalData new (Carte Enedis Linky New) et des Cartes Serveur HA :
- * passerelles (état, latence, pertes, gigue), débits des interfaces, CPU, RAM, disque,
- * table d'états, tampons réseau, températures, baux DHCP, mise à jour d'OPNsense,
- * redémarrage et arrêt confirmés en deux clics.
- *
- * Données : l'intégration OPNsense de HACS (travisghansen/hass-opnsense), ou, sans intégration,
- * le package REST fourni dans le dépôt (packages/opnsense.yaml). Voir le README.
+/* OPNsense Monitor for Home Assistant.
+ * Based on Marlboro62/opnsense-card, retaining the original design.
+ * Displays gateways, traffic, resources, firmware and optional power controls.
+ * Data comes from hass-opnsense or the bundled REST package.
  */
 
 (() => {
-const CARD_VERSION = "0.3.1";
+const CARD_VERSION = "0.4.0";
 
 
 const TEXT = {
   fr: {
-    cardName: "Carte OPNsense",
+    cardName: "OPNsense Monitor (TheConAir)",
     cardDescription: "Pare-feu OPNsense : passerelles (état, latence, pertes), débits des interfaces, CPU, RAM, table d'états, températures, mise à jour, redémarrage confirmé.",
     empty: "Aucun pare-feu OPNsense trouvé",
     emptyHelp: "Installez l'intégration OPNsense (HACS : travisghansen/hass-opnsense), ou le package REST fourni avec la carte (packages/opnsense.yaml), puis rechargez la page.",
@@ -85,13 +80,13 @@ const TEXT = {
       language: "Langue de la carte",
     },
     languageAuto: "Automatique (Home Assistant)",
-    languageHelp: "Par défaut : français. Le mode automatique suit la langue de votre profil Home Assistant.",
+    languageHelp: "Par défaut : anglais. Le mode automatique suit la langue de votre profil Home Assistant.",
     themeV2: "Style MyElectricalData (bleu nuit)",
     themeAuto: "Style MyElectricalData, clair ou sombre selon Home Assistant",
     themeHa: "Thème Home Assistant (clair ou sombre)",
   },
   en: {
-    cardName: "OPNsense Card",
+    cardName: "OPNsense Monitor (TheConAir)",
     cardDescription: "OPNsense firewall: gateways (status, latency, packet loss), interface traffic, CPU, RAM, state table, temperatures, firmware updates and restart with confirmation.",
     empty: "No OPNsense firewall found",
     emptyHelp: "Install the OPNsense integration (HACS: travisghansen/hass-opnsense) or the REST package included with the card (packages/opnsense.yaml), then refresh the page.",
@@ -161,13 +156,13 @@ const TEXT = {
       language: "Card language",
     },
     languageAuto: "Automatic (Home Assistant)",
-    languageHelp: "Default: French. Automatic mode uses your Home Assistant profile language.",
+    languageHelp: "Default: English. Automatic mode uses your Home Assistant profile language.",
     themeV2: "MyElectricalData style (midnight blue)",
     themeAuto: "MyElectricalData style, light or dark to match Home Assistant",
     themeHa: "Home Assistant theme (light or dark)",
   },
   it: {
-    cardName: "Scheda OPNsense",
+    cardName: "OPNsense Monitor (TheConAir)",
     cardDescription: "Firewall OPNsense: gateway (stato, latenza, perdita di pacchetti), traffico delle interfacce, CPU, RAM, tabella degli stati, temperature, aggiornamenti e riavvio con conferma.",
     empty: "Nessun firewall OPNsense trovato",
     emptyHelp: "Installa l'integrazione OPNsense (HACS: travisghansen/hass-opnsense) o il pacchetto REST incluso con la scheda (packages/opnsense.yaml), poi ricarica la pagina.",
@@ -237,7 +232,7 @@ const TEXT = {
       language: "Lingua della scheda",
     },
     languageAuto: "Automatica (Home Assistant)",
-    languageHelp: "Predefinita: francese. La modalità automatica segue la lingua del tuo profilo Home Assistant.",
+    languageHelp: "Predefinita: inglese. La modalità automatica segue la lingua del tuo profilo Home Assistant.",
     themeV2: "Stile MyElectricalData (blu notte)",
     themeAuto: "Stile MyElectricalData, chiaro o scuro secondo Home Assistant",
     themeHa: "Tema Home Assistant (chiaro o scuro)",
@@ -246,35 +241,37 @@ const TEXT = {
 
 const LANGUAGE_NAMES = { fr: "Français", en: "English", it: "Italiano" };
 
-/** Équivalent d'Object.hasOwn, absent des navigateurs plus anciens (Safari < 15.4, Chrome < 93). */
+/** Object.hasOwn equivalent for older browsers. */
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
-/** Langue de base d'une balise (« it-IT » → « it »). Une balise invalide ou non traduite revient au français. */
+/** Normalize locale tags; unsupported values fall back to English. */
 const normalizeLanguage = (value) => {
-  if (typeof value !== "string") return "fr";
+  if (typeof value !== "string") return "en";
   const tag = value.trim().replace(/_/g, "-").toLowerCase();
   if (tag === "auto") return tag;
   const base = /^([a-z]{2,3})(?:-[a-z0-9]{1,8})*$/.exec(tag)?.[1];
-  return base && hasOwn(TEXT, base) ? base : "fr";
+  return base && hasOwn(TEXT, base) ? base : "en";
 };
 
 const cardLanguage = (value, hass) => {
   const language = normalizeLanguage(value);
   if (language !== "auto") return language;
   const detected = normalizeLanguage(hass?.locale?.language || hass?.language);
-  return detected === "auto" ? "fr" : detected;
+  return detected === "auto" ? "en" : detected;
 };
 
 const interpolate = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 
-/* ------------------------------------------------------------- affichage */
+/* Rendering */
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-/** Classe de thème de la carte :
- *  v2   : style MyElectricalData, toujours bleu nuit ;
- *  auto : style MyElectricalData, bleu nuit si Home Assistant est en mode sombre, clair sinon ;
- *  ha   : couleurs du thème Home Assistant (clair ou sombre). */
+/** Card themes: v2 is midnight blue, auto follows light/dark, ha uses native colors. */
+const safeColor = (value) => {
+  const fallback = "var(--med-accent, var(--med-blue))";
+  return typeof value === "string" && !/[;{}]/.test(value) &&
+    typeof CSS !== "undefined" && CSS.supports("color", value) ? value : fallback;
+};
 const themeClass = (theme, hass) => {
   const light = hass?.themes?.darkMode === false;
   if (theme === "ha") return `th-ha${light ? " light" : ""}`;
@@ -519,9 +516,9 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 footer { padding: 10px 18px 14px; font-size: .7rem; color: var(--med-muted); }
 .empty { padding: 18px; display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
 .empty span { color: var(--med-muted); }
-/* Thème Home Assistant : fond, textes et bordures suivent le thème clair ou sombre */
+/* Native Home Assistant light/dark theme. */
 ha-card.th-ha {
-  /* accent (icônes, onglets, sélections, contours) : couleur principale du thème */
+  /* Theme accent color. */
   --med-accent: var(--primary-color, #1d93e3);
   --med-on-accent: var(--text-primary-color, #fff);
   --med-bg: var(--ha-card-background, var(--card-background-color, #fff));
@@ -533,7 +530,7 @@ ha-card.th-ha {
   border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, #e0e0e0));
 }
 ha-card.th-ha.light { --med-green: #4c8a0b; --med-up: #c2560f; --med-down: #1d8a4b; }
-/* Style MyElectricalData en version claire (theme: auto quand Home Assistant est en mode clair) */
+/* Light MyElectricalData theme. */
 ha-card.th-v2.light {
   --med-bg: #ffffff; --med-surface: #f2f5f9; --med-line: #dbe2ec;
   --med-text: #1a2434; --med-muted: #5b6b82;
@@ -551,28 +548,23 @@ ha-card.light .tag.t-white { color: #1f2937; }
 
 /* ============================================================== OPNsense */
 
-/*
- * Carte OPNsense (custom:opnsense-card) pour l'intégration hass-opnsense (HACS) :
- * état et mise à jour du pare-feu, ressources (CPU, RAM, disque, tables), températures,
- * passerelles (état, latence, pertes), débits des interfaces, baux DHCP, et redémarrage ou
- * arrêt confirmés en deux clics.
- */
+/* Firewall monitoring card for hass-opnsense and REST sensors. */
 const OPN_DEFAULTS = {
   title: "",
   icon: "mdi:wall-fire",
   icon_color: "",
-  show_info: true, show_resources: true, show_gateways: true, show_interfaces: true, show_actions: true,
-  interfaces: [], // interfaces affichées (vide = celles qui ont des débits)
+  show_info: true, show_resources: true, show_gateways: true, show_interfaces: true, show_actions: false,
+  interfaces: [], // Interfaces to show; empty means all with traffic sensors.
   theme: "v2",
 };
-/** Rôle d'une entité OPNsense d'après la fin de son nom (noms anglais fixés par l'intégration). */
+/** Map OPNsense entity suffixes to roles. */
 const OPN_ROLES = [
   ["cpu", /_cpu_usage$/], ["mem", /_memory_used_percentage$/], ["mem_used", /_memory_used$/], ["mem_total", /_memory_physmem$/],
   ["swap", /_memory_swap_used_percentage$/], ["mbuf", /_memory_buffers_used_percentage$/], ["pf", /_pf_state_table_used_percentage$/],
   ["load1", /_system_load_average_one_minute$/], ["boot", /_system_boottime$/], ["dhcp", /_dhcp_leases_all$/], ["certs", /_certificates$/],
   ["disk", /_filesystem_used_percentage(?:_root)?$/], ["ups", /_ups_status$/], ["ups_batt", /_ups_battery_charge$/],
 ];
-/** Clé de traduction et niveau d'une passerelle (dpinger). */
+/** Gateway translation and severity (dpinger). */
 const OPN_GW = {
   online: ["online", "ok"], none: ["online", "ok"], down: ["offline", "bad"], offline: ["offline", "bad"],
   loss: ["loss", "warn"], packetloss: ["loss", "warn"], delay: ["latency", "warn"], latency: ["latency", "warn"],
@@ -582,15 +574,15 @@ const opnGw = (state) => {
   const key = String(state || "unknown").toLowerCase().replace(/[+\s]+/g, "_");
   return hasOwn(OPN_GW, key) ? OPN_GW[key] : [null, "off"];
 };
-/** Débit en bit/s d'un capteur, selon son unité (kB/s par défaut de l'intégration, ou converti par Home Assistant). */
+/** Convert traffic rates to bits per second. */
 const OPN_RATE = { "b/s": 8, "kb/s": 8e3, "kib/s": 8192, "mb/s": 8e6, "mib/s": 8388608, "gb/s": 8e9, "bit/s": 1, "kbit/s": 1e3, "mbit/s": 1e6, "gbit/s": 1e9 };
-/** Ordre d'affichage : WAN d'abord, puis LAN, puis le reste par nom. */
+/** Sort WAN first, then LAN, then by name. */
 const opnRank = (n) => (/^wan/i.test(n) ? 0 : /^lan/i.test(n) ? 1 : /wan/i.test(n) ? 0.5 : 2);
 const bitrate = (bps, fmt) => (bps === null ? "—" : bps >= 1e9 ? `${fmt(bps / 1e9, 2)} Gbit/s` : bps >= 1e6 ? `${fmt(bps / 1e6, bps < 1e7 ? 2 : 1)} Mbit/s` : bps >= 1e3 ? `${fmt(bps / 1e3, 0)} kbit/s` : `${fmt(bps, 0)} bit/s`);
 
 class OpnsenseCard extends HTMLElement {
   static getConfigElement() {
-    return document.createElement("opnsense-card-editor");
+    return document.createElement("opnsense-monitor-editor");
   }
 
   static getStubConfig() {
@@ -598,6 +590,8 @@ class OpnsenseCard extends HTMLElement {
   }
 
   setConfig(config) {
+    this._clearArm();
+    if (this._config?.prefix !== config?.prefix || this._config?.device !== config?.device) this._tr = null;
     this._config = { ...OPN_DEFAULTS, ...(config || {}) };
     this._map = null;
     this._sig = null;
@@ -606,17 +600,22 @@ class OpnsenseCard extends HTMLElement {
       this.shadowRoot.addEventListener("click", (this._clicks = (ev) => {
         const act = ev.target.closest?.("[data-act]");
         if (act) {
-          // Redémarrer, arrêter : premier clic arme, second clic dans les 5 s confirme (service de l'intégration)
+          // First click arms; second click within five seconds confirms.
           ev.stopPropagation();
           const what = act.dataset.act;
-          if (this._armed === what) {
-            this._armed = null;
-            if (this._map?.rest) this._hass?.callService("rest_command", `opnsense_${what === "reboot" ? "reboot" : "halt"}`, {});
-            else this._hass?.callService("opnsense", what === "reboot" ? "system_reboot" : "system_halt", this._map?.device ? { device_id: this._map.device } : {});
+          this._map = null;
+          const target = this._actionTarget(what);
+          if (!target) { this._clearArm(); this._sig = null; this._render(); return; }
+          const key = JSON.stringify(target);
+          if (this._armed === what && this._armedTarget === key && Date.now() < this._armedUntil) {
+            this._clearArm();
+            this._hass.callService(...target);
           } else {
+            this._clearArm();
             this._armed = what;
-            clearTimeout(this._armTimer);
-            this._armTimer = setTimeout(() => { this._armed = null; this._sig = null; this._render(); }, 5000);
+            this._armedTarget = key;
+            this._armedUntil = Date.now() + 5000;
+            this._armTimer = setTimeout(() => { this._clearArm(); this._sig = null; this._render(); }, 5000);
           }
           this._sig = null; this._render(); return;
         }
@@ -632,9 +631,35 @@ class OpnsenseCard extends HTMLElement {
   }
 
   set hass(hass) {
-    if (this._hass?.entities !== hass.entities || this._hass?.devices !== hass.devices) this._map = null;
+    if (this._hass?.entities !== hass.entities || this._hass?.devices !== hass.devices) { this._map = null; this._sig = null; }
     this._hass = hass;
     this._render();
+  }
+
+  _clearArm() {
+    clearTimeout(this._armTimer);
+    this._armed = this._armedTarget = null;
+    this._armedUntil = 0;
+  }
+
+  disconnectedCallback() { this._clearArm(); }
+
+  _actionTarget(what) {
+    if (this._config?.show_actions !== true || !this._hass ||
+        typeof this._hass.callService !== "function" ||
+        (what !== "reboot" && what !== "halt")) return null;
+    const m = this._resolve();
+    // Global REST commands cannot prove they target the displayed device.
+    if (m.rest) return null;
+    const device = this._config.device;
+    if (!device || device !== m.device || !this._hass.devices?.[device] ||
+        !Object.keys(this._hass.states).some((id) => {
+          const entity = this._hass.entities?.[id];
+          return entity?.platform === "opnsense" && entity.device_id === device &&
+            !entity.hidden && !this._hass.states[id]?.attributes?.restored;
+        })) return null;
+    const service = what === "reboot" ? "system_reboot" : "system_halt";
+    return this._hass.services?.opnsense?.[service] ? ["opnsense", service, { device_id: device }] : null;
   }
 
   getCardSize() {
@@ -652,14 +677,14 @@ class OpnsenseCard extends HTMLElement {
     return Number.isFinite(v) ? v : null;
   }
 
-  /** Entités d'un pare-feu OPNsense (appareil choisi, sinon le premier) rangées par rôle, interfaces et passerelles. */
+  /** Resolve firewall entities by role, interface and gateway. */
   _resolve() {
     if (this._map) return this._map;
     const hass = this._hass, c = this._config, reg = hass.entities || {};
-    // entités restaurées (plus fournies par aucune intégration, ex. ancien package) : ignorées
+    // Ignore restored entities no longer provided by an integration.
     const live = (id) => !reg[id]?.hidden && !hass.states[id]?.attributes?.restored;
     let ids = Object.keys(hass.states).filter((id) => reg[id]?.platform === "opnsense" && live(id));
-    // Sans intégration : capteurs du package REST (packages/opnsense.yaml), reconnus à leur préfixe
+    // Discover REST package sensors by prefix if the integration is absent.
     const rest = !ids.length;
     if (rest) {
       const pre = new RegExp(`^(sensor|binary_sensor|update)\\.${String(c.prefix || "opnsense").toLowerCase().replace(/[^a-z0-9_]/g, "")}_`);
@@ -667,13 +692,13 @@ class OpnsenseCard extends HTMLElement {
     }
     const device = rest ? null : c.device || reg[ids.find((id) => id.startsWith("sensor."))]?.device_id || null;
     const mine = ids.filter((id) => !device || reg[id]?.device_id === device);
-    const m = { device, rest, roles: {}, ifaces: {}, gws: {}, temps: [], update: null, notices: null };
+    const m = { device, rest, roles: {}, ifaces: Object.create(null), gws: Object.create(null), temps: [], update: null, notices: null };
     for (const id of mine) {
       const dom = id.split(".")[0];
       if (dom === "update" || (dom === "binary_sensor" && /_firmware_updates?_available$/.test(id))) { m.update ||= id; continue; }
       if (dom === "binary_sensor" && /_pending_notices_present$/.test(id)) { m.notices = id; continue; }
       if (dom !== "sensor") continue;
-      // package REST : toutes les passerelles et toutes les interfaces dans un capteur chacun
+      // REST package groups gateways and interfaces in separate sensors.
       if (/_gateways$/.test(id)) { m.gwAll = id; continue; }
       if (/_traffic$/.test(id)) { m.traffic = id; continue; }
       let x = /_interface_(.+?)_(status|traffic_in_rate|traffic_out_rate)$/.exec(id);
@@ -691,37 +716,36 @@ class OpnsenseCard extends HTMLElement {
     return m;
   }
 
-  /** Nom lisible d'une interface ou d'une passerelle : nom de l'entité sans le préfixe de l'appareil. */
+  /** Extract a readable name from an entity. */
   _label(id, re, fallback) {
     const fn = String(this._st(id)?.attributes?.friendly_name || "");
     const x = re.exec(fn);
     return x ? x[1] : fallback.replace(/_/g, " ").toUpperCase();
   }
 
-  /** Passerelles du package REST : « nom,état,latence,pertes,gigue|… » (valeurs en ms et %). */
+  /** Parse REST gateway records: name, status, delay, loss, jitter. */
   _gwPack(id) {
     const n = (v) => (v === "" || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
     return String(this._st(id)?.state || "").split("|").map((row) => row.split(",")).filter((f) => f.length >= 2 && f[0])
       .map(([name, st, d, l, j]) => ({ key: name, status: id, name, state: st, delay: n(d), loss: n(l), jitter: n(j), ip: null }));
   }
 
-  /** Interfaces du package REST : « heure|nom,octets reçus,octets envoyés|… ». La carte calcule les
-   *  débits entre deux relevés (le précédent est repris de l'historique au chargement de la page). */
+  /** Parse REST traffic counters and seed the previous sample from history. */
   _trafPack(id) {
     const parse = (state) => {
       const [t, ...rows] = String(state || "").split("|");
-      const out = { t: Number(t), i: {} };
+      const out = { t: Number(t), i: Object.create(null) };
       for (const row of rows) { const [name, rx, tx] = row.split(","); if (name) out.i[name] = [Number(rx), Number(tx)]; }
       return Number.isFinite(out.t) && out.t > 0 ? out : null;
     };
     const cur = parse(this._st(id)?.state);
     if (!cur) return [];
-    const tr = (this._tr ||= { last: null, rates: {} });
+    const tr = (this._tr ||= { last: null, rates: Object.create(null) });
     if (tr.last && cur.t > tr.last.t) {
       const dt = cur.t - tr.last.t;
       for (const [name, [rx, tx]] of Object.entries(cur.i)) {
         const p = tr.last.i[name];
-        // compteur remis à zéro (redémarrage) : pas de débit négatif
+        // Counter reset: prevent negative traffic rates.
         if (p) tr.rates[name] = [Math.max(0, ((rx - p[0]) * 8) / dt), Math.max(0, ((tx - p[1]) * 8) / dt)];
       }
     }
@@ -734,11 +758,11 @@ class OpnsenseCard extends HTMLElement {
           const prev = (res?.[0] || []).map((h) => parse(h.state)).filter((x) => x && x.t < cur.t).pop();
           if (!prev || Object.keys(tr.rates).length) return;
           tr.last = prev;
-          this._trafPack(id); // recalcule avec le relevé précédent
+          this._trafPack(id); // Recalculate using the previous sample.
           this._sig = null;
           this._render();
         })
-        .catch(() => { /* sans historique : le débit s'affiche au relevé suivant */ });
+        .catch(() => { /* Without history, rates appear at the next sample. */ });
     }
     return Object.keys(cur.i).map((name) => ({ key: name, in: id, out: id, name, up: null, rin: tr.rates[name]?.[0] ?? null, rout: tr.rates[name]?.[1] ?? null }));
   }
@@ -747,7 +771,7 @@ class OpnsenseCard extends HTMLElement {
     const v = this._num(id);
     if (v === null) return null;
     const u = String(this._st(id)?.attributes?.unit_of_measurement || "kB/s").toLowerCase().replace(/\s/g, "");
-    return Math.max(0, v * (OPN_RATE[u] || 8e3)); // un compteur remis à zéro donne une dérivée négative
+    return Math.max(0, v * (OPN_RATE[u] || 8e3)); // A counter reset can produce negative rates.
   }
 
   _render() {
@@ -756,7 +780,7 @@ class OpnsenseCard extends HTMLElement {
     const language = cardLanguage(c.language, this._hass);
     const text = TEXT[language];
     const ids = [...Object.values(m.roles), ...Object.values(m.ifaces).flatMap((i) => Object.values(i)), ...Object.values(m.gws).flatMap((g) => Object.values(g)), ...m.temps, m.update, m.notices, m.gwAll, m.traffic];
-    const sig = `${language}|${c.theme}|${this._hass.themes?.darkMode}|${this._armed}|${Math.floor(Date.now() / 60000)}|` + ids.map((id) => this._st(id)?.state ?? "-").join("|");
+    const sig = `${JSON.stringify([m.device, m.name, m.version, this._actionTarget("reboot"), this._actionTarget("halt")])}|${language}|${c.theme}|${this._hass.themes?.darkMode}|${this._armed}|${Math.floor(Date.now() / 60000)}|` + ids.map((id) => this._st(id)?.state ?? "-").join("|");
     if (sig === this._sig) return;
     this._sig = sig;
 
@@ -774,12 +798,12 @@ class OpnsenseCard extends HTMLElement {
     const found = Object.keys(m.roles).length || Object.keys(m.gws).length || Object.keys(m.ifaces).length || m.gwAll || m.traffic;
     if (!found) {
       this.shadowRoot.innerHTML = `${STYLE}${SRV_STYLE}${PVE_STYLE}<ha-card lang="${language}" class="${themeClass(c.theme, this._hass)}">
-        <header><div class="brand"><ha-icon class="srv-icon" icon="${esc(c.icon || "mdi:wall-fire")}" style="color:${esc(c.icon_color || "var(--med-accent, var(--med-blue))")}"></ha-icon><div><div class="title">${esc(c.title || "OPNsense")}</div></div></div></header>
+        <header><div class="brand"><ha-icon class="srv-icon" icon="${esc(c.icon || "mdi:wall-fire")}" style="color:${esc(safeColor(c.icon_color))}"></ha-icon><div><div class="title">${esc(c.title || "OPNsense")}</div></div></div></header>
         <div class="empty">${text.empty}<span>${text.emptyHelp}</span></div></ha-card>`;
       return;
     }
 
-    // --- passerelles : la passerelle par défaut d'abord (WAN), puis les autres
+    // --- gateways: WAN first
     const gwRows = Object.values(m.gws).length ? Object.values(m.gws) : [];
     let gws = gwRows.map((g) => ({ ...g, name: this._label(g.status || g.delay, /Gateway (.+?) (?:status|delay|loss|stddev|address)$/i, g.key),
       state: this._st(g.status)?.state, delay: this._num(g.delay), loss: this._num(g.loss), jitter: this._num(g.stddev), ip: this._st(g.address)?.state }));
@@ -787,9 +811,11 @@ class OpnsenseCard extends HTMLElement {
     gws = gws.sort(compareNames).map((g) => {
       const [label, severity] = opnGw(g.state);
       const unmonitored = severity === "ok" && g.delay === null && g.loss === null && g.jitter === null;
-      return { ...g, severity, statusLabel: unmonitored ? text.unmonitored : label ? text[label] : g.state };
+      return { ...g, severity, unmonitored, statusLabel: unmonitored ? text.unmonitored : label ? text[label] : g.state };
     });
     const gwDown = gws.filter((g) => g.severity === "bad"), gwWarn = gws.some((g) => g.severity === "warn");
+    const gwUnknown = gws.some((g) => g.severity === "off" && String(g.state).toLowerCase() !== "force_down") ||
+      !gws.some((g) => g.severity === "ok" && !g.unmonitored);
     const downCount = gwDown.length ? interpolate(text[gwDown.length === 1 ? "gatewaysDownOne" : "gatewaysDownMany"], { count: fmt(gwDown.length, 0) }) : "";
     const upd = this._st(m.update), updOn = upd?.state === "on";
     const updStatus = updOn ? text.install : upd?.state === "off" ? text.upToDate
@@ -797,12 +823,12 @@ class OpnsenseCard extends HTMLElement {
     const updClass = upd?.state === "off" ? "ok" : updOn ? "upd" : "na";
     const notice = this._st(m.notices)?.state === "on";
     const leds = [
-      gws.length ? led(!gwDown.length, esc(gwDown.length === 1 ? interpolate(text.gatewayDown, { name: gwDown[0].name }) : downCount || text.gateways), (gwDown[0] || gws[0]).status) : "",
+      gws.length ? led(gwDown.length ? false : gwWarn || gwUnknown ? null : true, esc(gwDown.length === 1 ? interpolate(text.gatewayDown, { name: gwDown[0].name }) : downCount || (gwWarn ? text.gatewayDegraded : gwUnknown ? text.unknown : text.gateways)), (gwDown[0] || gws[0]).status) : "",
       upd ? `<span class="srv-led ${updClass}" data-entity="${esc(m.update)}"><i></i>${updOn ? text.update : updStatus}</span>` : "",
       notice ? led(false, text.alerts, m.notices) : "",
     ].join("");
 
-    // --- informations
+    // --- information
     const boot = this._st(m.roles.boot)?.state;
     const uptime = boot ? since(boot, text, fmt) : null;
     const inst = upd?.attributes?.installed_version || m.version, last = upd?.attributes?.latest_version;
@@ -816,7 +842,7 @@ class OpnsenseCard extends HTMLElement {
       load !== null ? `<div class="tile srv-t" data-entity="${esc(m.roles.load1)}"><div class="tile-l"><ha-icon icon="mdi:chart-line"></ha-icon>${text.load}</div><div class="tile-v">${fmt(load, 2)}</div></div>` : "",
     ].filter(Boolean) : [];
 
-    // --- ressources
+    // --- resources
     const memPct = this._num(m.roles.mem), memUsed = this._num(m.roles.mem_used), memTot = this._num(m.roles.mem_total);
     const memU = String(this._st(m.roles.mem_total)?.attributes?.unit_of_measurement || "B");
     const toGo = (v, u) => (v === null ? null : v / ({ b: 1e9, kb: 1e6, kib: 1048576, mb: 1e3, mib: 1024 / 1.048576, gb: 1, gib: 1 / 1.073741824 }[u.toLowerCase()] || 1e9));
@@ -841,13 +867,13 @@ class OpnsenseCard extends HTMLElement {
       return `<div class="tile srv-b ${warning ? "warn" : ""}" data-entity="${esc(id)}"><ha-icon icon="mdi:thermometer"></ha-icon><div class="tile-l">${esc(label)}</div><div class="srv-bv">${fmt(v, 0)} ${esc(unit)}</div></div>`;
     }).filter(Boolean) : [];
 
-    // --- passerelles
+    // --- gateways
     const gwHtml = c.show_gateways !== false ? gws.map((g) => `<div class="opn-gw ${g.severity}" data-entity="${esc(g.status || g.delay || "")}">
         <i class="opn-dot ${g.severity}"></i><div class="opn-n"><b>${esc(g.name)}</b><small>${esc(g.statusLabel)}${g.ip && !/^(unknown|unavailable|~)$/.test(g.ip) ? ` · ${esc(g.ip)}` : ""}</small></div>
         <div class="opn-m"><span title="${esc(text.latency)}">${g.delay === null ? "—" : `${fmt(g.delay, g.delay < 10 ? 1 : 0)} ms`}</span><span title="${esc(text.loss)}" class="${(g.loss || 0) >= 5 ? "bad" : ""}">${g.loss === null ? "—" : `${fmt(g.loss, 0)} %`}</span><span title="${esc(text.jitter)}">${g.jitter === null ? "—" : `± ${fmt(g.jitter, 1)} ms`}</span></div></div>`).join("") : "";
     const gwHead = gws.length ? `<div class="opn-gh"><span></span><span></span><div class="opn-m"><span>${text.latency}</span><span>${text.loss}</span><span>${text.jitter}</span></div></div>` : "";
 
-    // --- interfaces : débits entrant et sortant
+    // --- interfaces: incoming and outgoing rates
     const want = (Array.isArray(c.interfaces) ? c.interfaces : String(c.interfaces || "").split(/[,\s]+/)).map((x) => String(x).toLowerCase()).filter(Boolean);
     const ifs = Object.values(m.ifaces).filter((i) => (i.in || i.out) && (!want.length || want.includes(i.key.toLowerCase()) || want.includes(this._label(i.in || i.out, /Interface (.+?) Traffic/i, i.key).toLowerCase())))
       .map((i) => ({ ...i, name: this._label(i.in || i.out || i.status, /Interface (.+?) (?:Traffic|Status)/i, i.key), up: this._st(i.status)?.state, rin: this._bps(i.in), rout: this._bps(i.out) }));
@@ -865,12 +891,9 @@ class OpnsenseCard extends HTMLElement {
       const armed = this._armed === what;
       return `<button class="pve-btn wide ${cls} ${armed ? "armed" : ""}" data-act="${what}" title="${esc(armed ? interpolate(text.confirmHint, { action: label }) : label)}" aria-label="${esc(armed ? interpolate(text.confirmAction, { action: label }) : label)}"><ha-icon icon="${armed ? "mdi:check-bold" : icon}"></ha-icon>${armed ? `<span>${text.confirm}</span>` : ""}</button>`;
     };
-    // Intégration : services opnsense.* ; package REST : rest_command.opnsense_reboot et opnsense_halt, s'ils sont déclarés
-    const svc = this._hass.services || {};
-    const can = (what) => (m.rest ? !!svc.rest_command?.[`opnsense_${what}`] : !!svc.opnsense?.[what === "reboot" ? "system_reboot" : "system_halt"]);
-    const acts = c.show_actions !== false ? [can("reboot") ? act("reboot", "mdi:restart", text.reboot, "") : "", can("halt") ? act("halt", "mdi:power", text.halt, "stop") : ""].join("") : "";
+    const acts = [this._actionTarget("reboot") ? act("reboot", "mdi:restart", text.reboot, "") : "", this._actionTarget("halt") ? act("halt", "mdi:power", text.halt, "stop") : ""].join("");
 
-    const sub = [inst ? `OPNsense ${inst}` : m.model, gws.length ? (downCount || (gwWarn ? text.gatewayDegraded : text.internetOk)) : ""].filter(Boolean).join(" · ");
+    const sub = [inst ? `OPNsense ${inst}` : m.model, gws.length ? (downCount || (gwWarn ? text.gatewayDegraded : gwUnknown ? text.unknown : text.internetOk)) : ""].filter(Boolean).join(" · ");
     const body = [
       c.show_info !== false && info.length ? sec("mdi:information-outline", text.info, `<div class="tiles srv-tiles">${info.join("")}</div>`) : "",
       res.length || temps.length ? sec("mdi:speedometer", text.resources, `${res.length ? `<div class="srv-grid pve-res opn-res">${res.join("")}</div>` : ""}${temps.length ? `<div class="tiles srv-tiles opn-tm">${temps.join("")}</div>` : ""}`) : "",
@@ -881,7 +904,7 @@ class OpnsenseCard extends HTMLElement {
     const alertCls = gwDown.length ? "srv-alert" : "";
     this.shadowRoot.innerHTML = `${STYLE}${SRV_STYLE}${PVE_STYLE}${OPN_STYLE}<ha-card lang="${language}" class="${themeClass(c.theme, this._hass)} ${alertCls}">
       <header>
-        <div class="brand"><ha-icon class="srv-icon" icon="${esc(c.icon || "mdi:wall-fire")}" style="color:${esc(c.icon_color || "var(--med-accent, var(--med-blue))")}"></ha-icon>
+        <div class="brand"><ha-icon class="srv-icon" icon="${esc(c.icon || "mdi:wall-fire")}" style="color:${esc(safeColor(c.icon_color))}"></ha-icon>
           <div><div class="title">${esc(m.name)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div></div>
         ${leds ? `<div class="srv-leds">${leds}</div>` : ""}
       </header>
@@ -930,7 +953,7 @@ const OPN_SCHEMA = [
 ];
 const select = (name, options) => ({ name, selector: { select: { mode: "dropdown", options } } });
 
-/** Éditeur visuel : formulaire Home Assistant construit à partir du schéma. */
+/** Visual editor: Home Assistant form generated from the schema. */
 class OpnsenseCardEditor extends HTMLElement {
   setConfig(config) {
     this._config = { ...config };
@@ -986,15 +1009,15 @@ class OpnsenseCardEditor extends HTMLElement {
   }
 }
 
-/* ---------------------------------------------------------- enregistrement */
+/* Registration */
 
 if (typeof customElements !== "undefined") {
-  if (!customElements.get("opnsense-card")) customElements.define("opnsense-card", OpnsenseCard);
-  if (!customElements.get("opnsense-card-editor")) customElements.define("opnsense-card-editor", OpnsenseCardEditor);
+  if (!customElements.get("opnsense-monitor")) customElements.define("opnsense-monitor", OpnsenseCard);
+  if (!customElements.get("opnsense-monitor-editor")) customElements.define("opnsense-monitor-editor", OpnsenseCardEditor);
   window.customCards = window.customCards || [];
-  if (!window.customCards.some((c) => c.type === "opnsense-card")) {
+  if (!window.customCards.some((c) => c.type === "opnsense-monitor")) {
     window.customCards.push({
-      type: "opnsense-card",
+      type: "opnsense-monitor",
       // The card picker has no card configuration yet.
       get name() { return TEXT[cardLanguage("auto", { language: document.documentElement.lang })].cardName; },
       get description() { return TEXT[cardLanguage("auto", { language: document.documentElement.lang })].cardDescription; },

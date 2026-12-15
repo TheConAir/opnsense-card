@@ -1,40 +1,20 @@
-# Carte OPNsense : capteurs sans intégration (package REST pour Home Assistant)
-# https://github.com/Marlboro62/opnsense-card
-#
-# Ce package crée, avec l'intégration REST de base de Home Assistant, les capteurs que lit la
-# carte custom:opnsense-card quand l'intégration OPNsense (HACS) n'est pas installée.
-# C'est Home Assistant qui interroge l'API d'OPNsense : la clé et le secret restent dans
-# secrets.yaml et ne sont jamais envoyés au navigateur.
-#
-# Rien d'autre à adapter que l'adresse : toutes les passerelles et toutes les interfaces
-# sont lues automatiquement.
-#
-# Installation (détails dans le README) :
-#  1. Dans OPNsense, créez un utilisateur dédié avec les privilèges indiqués dans le README,
-#     puis sa clé d'API (Système → Accès → Utilisateurs → icône de clé).
-#  2. Ajoutez dans /config/secrets.yaml :
-#       opnsense_api_key: "la clé"
-#       opnsense_api_secret: "le secret"
-#  3. Copiez ce fichier dans /config/packages/ et activez les packages dans configuration.yaml :
-#       homeassistant:
-#         packages: !include_dir_named packages
-#  4. Remplacez partout https://192.168.1.1 par l'adresse de votre OPNsense (« Remplacer tout »).
-#  5. Vérifiez la configuration (Outils de développement → YAML), puis redémarrez Home Assistant.
-#
-# Adresses de l'API pour OPNsense 25.7 et plus récent. Avant la 25.7, remplacez system_resources
-# par systemResources, system_time par systemTime, system_disk par systemDisk,
-# system_temperature par systemTemperature et get_activity par getActivity.
-#
-# Le certificat d'OPNsense est souvent auto-signé : verify_ssl est donc à false. Si votre OPNsense
-# a un certificat valide (Let's Encrypt), passez-le à true.
+# OPNsense Monitor REST sensors for Home Assistant.
+# Based on https://github.com/Marlboro62/opnsense-card
+# Home Assistant queries the firewall; credentials remain in secrets.yaml.
+# Follow README.md for setup, dedicated API user, ACLs and TLS.
+# Replace the example URL with a trusted HTTPS hostname.
+# API endpoint names target OPNsense 25.7 or newer.
+# Older releases use systemResources, systemTime, systemDisk,
+# systemTemperature and getActivity.
+# TLS certificate verification is enabled.
 
 rest:
-  # --- Mémoire
+  # --- Memory
   - resource: https://192.168.1.1/api/diagnostics/system/system_resources
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 30
     sensor:
       - name: OPNsense Memory Used Percentage
@@ -56,18 +36,18 @@ rest:
         availability: "{{ value_json is defined and value_json.memory is defined and value_json.memory.total | default('') | is_number }}"
         value_template: "{{ (value_json.memory.total | float(0) / 1e9) | round(2) }}"
 
-  # --- Démarrage et charge
+  # --- Uptime and load
   - resource: https://192.168.1.1/api/diagnostics/system/system_time
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 60
     sensor:
       - name: OPNsense System Boottime
         unique_id: opnsense_api_system_boottime
         device_class: timestamp
-        # uptime : « 12 days, 03:04:05 » ou « 03:04:05 » (le mot « days » peut être traduit)
+        # Uptime may include a day count followed by HH:MM:SS.
         availability: "{{ value_json is defined and value_json.uptime | default('') | regex_match('^(\\d+\\s+\\S+,\\s+)?\\d+:\\d+:\\d+$') }}"
         value_template: >-
           {% set u = value_json.uptime %}
@@ -81,12 +61,12 @@ rest:
         availability: "{{ value_json is defined and value_json.loadavg | default('') | string | regex_match('^[\\d.]+, ') }}"
         value_template: "{{ value_json.loadavg.split(', ')[0] | float(0) }}"
 
-  # --- Table d'états du pare-feu
+  # --- Firewall state table
   - resource: https://192.168.1.1/api/diagnostics/firewall/pf_states
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 30
     sensor:
       - name: OPNsense pf State Table Used Percentage
@@ -96,12 +76,12 @@ rest:
         availability: "{{ value_json is defined and value_json.limit | default(0) | float(0) > 0 }}"
         value_template: "{{ (value_json.current | float(0) / value_json.limit | float(1) * 100) | round(1) }}"
 
-  # --- Tampons réseau (mbuf)
+  # --- Network buffers (mbuf)
   - resource: https://192.168.1.1/api/diagnostics/system/system_mbuf
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 60
     sensor:
       - name: OPNsense Memory Buffers Used Percentage
@@ -109,8 +89,7 @@ rest:
         unit_of_measurement: "%"
         state_class: measurement
         availability: "{{ value_json is defined and (value_json['mbuf-statistics'] | default({}))['mbuf-total'] | default(0) | float(0) > 0 }}"
-        # clusters utilisés / maximum (kern.ipc.nmbclusters) : c'est ce qui sature vraiment ;
-        # mbuf-current / mbuf-total ne compare que l'utilisé au déjà alloué (souvent 70-80 %, sans risque)
+        # Compare cluster usage with its maximum where available.
         value_template: >-
           {% set m = value_json['mbuf-statistics'] %}
           {% if m['cluster-max'] | default(0) | float(0) > 0 %}
@@ -124,7 +103,7 @@ rest:
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 300
     sensor:
       - name: OPNsense Memory Swap Used Percentage
@@ -136,12 +115,12 @@ rest:
           {% set w = value_json.swap[0] if value_json.swap | count > 0 else none %}
           {{ ((w.used | float(0) / w.total | float(1) * 100) | round(1)) if w and w.total | float(0) > 0 else 0 }}
 
-  # --- Disque (point de montage /)
+  # --- Disk (root mount)
   - resource: https://192.168.1.1/api/diagnostics/system/system_disk
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 300
     sensor:
       - name: OPNsense Filesystem Used Percentage
@@ -151,12 +130,12 @@ rest:
         availability: "{{ value_json is defined and value_json.devices | default([]) | selectattr('mountpoint', 'eq', '/') | list | count > 0 }}"
         value_template: "{{ (value_json.devices | selectattr('mountpoint', 'eq', '/') | first).used_pct | float(0) }}"
 
-  # --- Températures (la première sonde ; dupliquez le bloc avec [1], [2]… pour les autres)
+  # --- Temperature (first probe; duplicate block for others)
   - resource: https://192.168.1.1/api/diagnostics/system/system_temperature
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 60
     sensor:
       - name: OPNsense Temp Sonde 1
@@ -167,12 +146,12 @@ rest:
         availability: "{{ value_json is defined and value_json is list and value_json | count > 0 }}"
         value_template: "{{ value_json[0].temperature | float(0) }}"
 
-  # --- CPU (« top » côté OPNsense : la réponse met environ 2 secondes à arriver)
+  # --- CPU (firewall top command takes about two seconds)
   - resource: https://192.168.1.1/api/diagnostics/activity/get_activity
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 60
     timeout: 20
     sensor:
@@ -180,19 +159,19 @@ rest:
         unique_id: opnsense_api_cpu_usage
         unit_of_measurement: "%"
         state_class: measurement
-        # ligne « CPU:  1.2% user,  0.0% nice,  0.8% system,  0.0% interrupt, 98.0% idle »
+        # Parse the idle percentage in the CPU activity header.
         availability: "{{ value_json is defined and value_json.headers | default([]) | select('search', '% idle') | list | count > 0 }}"
         value_template: >-
           {% set h = value_json.headers | select('search', '% idle') | first %}
           {{ (100 - h | regex_findall_index('([\\d.]+)% idle') | float(0)) | round(1) }}
 
-  # --- Passerelles : toutes, dans un seul capteur (« nom,état,latence ms,pertes %,gigue ms|… »)
-  #     état dpinger : none (en ligne), down, loss, delay, delay+loss, force_down
+  # --- Gateways: name,status,latency,loss,jitter
+  #     dpinger status: none (online), down, loss, delay, delay+loss, force_down
   - resource: https://192.168.1.1/api/routes/gateway/status
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 30
     sensor:
       - name: OPNsense Gateways
@@ -213,13 +192,13 @@ rest:
           {% endfor %}
           {{ ns.out if ns.out else '-' }}
 
-  # --- Interfaces : toutes, dans un seul capteur (« heure|nom,octets reçus,octets envoyés|… »)
-  #     la carte calcule elle-même les débits entre deux relevés
+  # --- Interfaces: time|name,bytes received,bytes sent
+  #     Card calculates rates between samples
   - resource: https://192.168.1.1/api/diagnostics/traffic/interface
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 15
     sensor:
       - name: OPNsense Traffic
@@ -235,12 +214,12 @@ rest:
           {% endfor %}
           {{ ns.out }}
 
-  # --- Version d'OPNsense (privilège « System: Firmware » : retirez ce bloc pour ne pas le donner)
+  # --- Firmware version (optional; requires System: Firmware privilege)
   - resource: https://192.168.1.1/api/core/firmware/status
     username: !secret opnsense_api_key
     password: !secret opnsense_api_secret
     authentication: basic
-    verify_ssl: false
+    verify_ssl: true
     scan_interval: 3600
     sensor:
       - name: OPNsense Firmware Installed Version
@@ -252,7 +231,7 @@ rest:
         availability: "{{ value_json is defined and value_json.product is defined and value_json.product.product_latest is defined }}"
         value_template: "{{ value_json.product.product_latest }}"
 
-# Mise à jour disponible : comparaison de la version installée et de la dernière version connue
+# Update availability: compare installed and latest version
 template:
   - binary_sensor:
       - name: OPNsense Firmware Updates Available
@@ -267,24 +246,4 @@ template:
           installed_version: "{{ states('sensor.opnsense_firmware_installed_version') }}"
           latest_version: "{{ states('sensor.opnsense_firmware_latest_version') }}"
 
-# Facultatif : boutons Redémarrer et Arrêter de la carte. Il faut alors donner aussi à l'utilisateur
-# d'API les privilèges « Diagnostics: Reboot System » et « Diagnostics: Halt system ».
-# Décommentez ce bloc seulement si vous voulez ces boutons.
-#
-# rest_command:
-#   opnsense_reboot:
-#     url: https://192.168.1.1/api/core/system/reboot
-#     method: post
-#     username: !secret opnsense_api_key
-#     password: !secret opnsense_api_secret
-#     verify_ssl: false
-#     content_type: application/json
-#     payload: "{}"
-#   opnsense_halt:
-#     url: https://192.168.1.1/api/core/system/halt
-#     method: post
-#     username: !secret opnsense_api_key
-#     password: !secret opnsense_api_secret
-#     verify_ssl: false
-#     content_type: application/json
-#     payload: "{}"
+# Power controls are intentionally not included in this monitoring REST package.

@@ -5,9 +5,9 @@ const { test } = require("node:test");
 const { runInNewContext } = require("node:vm");
 
 const source = readFileSync(join(__dirname, "../opnsense-card.js"), "utf8");
-// La carte est enveloppée dans une fonction immédiate : on y ajoute « return TEXT; » pour lire les traductions.
+// Expose the translations inside the immediately invoked function for tests.
 const IIFE_END = /\}\)\(\);\s*$/;
-assert.match(source, IIFE_END, "opnsense-card.js doit se terminer par « })(); » pour que les tests puissent le charger");
+assert.match(source, IIFE_END, "opnsense-card.js must end in })(); for the test loader");
 
 class Element extends EventTarget {
   appendChild(child) { this.child = child; }
@@ -30,12 +30,12 @@ function loadCard() {
     setTimeout(fn, duration) { timers.set(++timerId, { fn, duration }); return timerId; },
     clearTimeout(id) { timers.delete(id); },
   });
-  return { Card: elements.get("opnsense-card"), document, window, text, timers };
+  return { Card: elements.get("opnsense-monitor"), document, window, text, timers };
 }
 
 function render(config, hass, Card = loadCard().Card) {
   const card = new Card();
-  card.setConfig({ type: "custom:opnsense-card", ...config });
+  card.setConfig({ type: "custom:opnsense-monitor", ...config });
   card.hass = hass;
   return card;
 }
@@ -96,7 +96,7 @@ function rest() {
 test("language defaults, explicit values, regional tags and auto fallback", () => {
   const Card = loadCard().Card;
   const cases = [
-    [{}, { language: "en-GB" }, "fr"],
+    [{}, { language: "en-GB" }, "en"],
     [{ language: "fr" }, { language: "it" }, "fr"],
     [{ language: "it" }, { language: "fr" }, "it"],
     [{ language: "en" }, { language: "fr" }, "en"],
@@ -108,11 +108,11 @@ test("language defaults, explicit values, regional tags and auto fallback", () =
     [{ language: "fr-FR" }, {}, "fr"],
     [{ language: "auto" }, { locale: { language: "it-IT" }, language: "fr" }, "it"],
     [{ language: "auto" }, { language: "fr-FR" }, "fr"],
-    [{ language: "auto" }, { language: "de-DE" }, "fr"],
-    [{ language: "auto" }, {}, "fr"],
+    [{ language: "auto" }, { language: "de-DE" }, "en"],
+    [{ language: "auto" }, {}, "en"],
   ];
   for (const invalid of [null, 42, {}, ["it"], true, "", "it-", "en-", "de-DE", "constructor"]) {
-    cases.push([{ language: invalid }, { language: "it" }, "fr"]);
+    cases.push([{ language: invalid }, { language: "it" }, "en"]);
   }
   for (const [config, hass, expected] of cases) {
     assert.equal(languageOf(render(config, { ...hass, states: {} }, Card)), expected, JSON.stringify([config, hass]));
@@ -135,16 +135,16 @@ test("editor updates labels, helper, options and preview via config-changed", ()
   const { Card, window, document } = loadCard();
   const editor = Card.getConfigElement();
   const hass = integration();
-  const config = { type: "custom:opnsense-card" };
+  const config = { type: "custom:opnsense-monitor" };
   const preview = render(config, hass, Card);
   editor.setConfig(config);
   editor.hass = hass;
   const form = editor.child;
   const field = (name) => form.schema.find((item) => item.name === name);
-  assert.equal(form.data.language, "fr");
-  assert.equal(form.computeLabel(field("language")), "Langue de la carte");
+  assert.equal(form.data.language, "en");
+  assert.equal(form.computeLabel(field("language")), "Card language");
   assert.deepEqual(Array.from(field("language").selector.select.options, ({ value, label }) => `${value}: ${label}`), [
-    "auto: Automatique (Home Assistant)", "fr: Français", "en: English", "it: Italiano",
+    "auto: Automatic (Home Assistant)", "fr: Français", "en: English", "it: Italiano",
   ]);
   let emitted;
   editor.addEventListener("config-changed", (ev) => {
@@ -155,6 +155,7 @@ test("editor updates labels, helper, options and preview via config-changed", ()
   const change = (patch) => form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, ...patch } } }));
   change({ title: "Firewall personale" });
   assert.equal(Object.hasOwn(emitted, "language"), false);
+  change({ language: "fr" });
   change({ language: "en" });
   assert.equal(emitted.language, "en");
   assert.equal(languageOf(preview), "en");
@@ -178,17 +179,17 @@ test("editor updates labels, helper, options and preview via config-changed", ()
   change({ language: "fr" });
   assert.equal(emitted.language, "fr");
   assert.equal(languageOf(preview), "fr");
-  assert.equal(window.customCards[0].name, "Carte OPNsense");
+  assert.equal(window.customCards[0].name, "OPNsense Monitor (TheConAir)");
   document.documentElement.lang = "en-GB";
-  assert.equal(window.customCards[0].name, "OPNsense Card");
+  assert.equal(window.customCards[0].name, "OPNsense Monitor (TheConAir)");
   document.documentElement.lang = "it-IT";
-  assert.equal(window.customCards[0].name, "Scheda OPNsense");
+  assert.equal(window.customCards[0].name, "OPNsense Monitor (TheConAir)");
   assert.match(window.customCards[0].description, /interfacce/);
 });
 
 test("HACS discovery, uptime, locale formatting and gateway states", () => {
   const hass = integration();
-  const card = render({}, hass);
+  const card = render({ language: "fr" }, hass);
   assert.match(markup(card), /Firewall A/);
   assert.match(markup(card), /3 j 4 h/);
   assert.match(markup(card), /4,2 Go \/ 16,0 Go/);
@@ -223,7 +224,7 @@ test("HACS discovery, uptime, locale formatting and gateway states", () => {
   assert.doesNotMatch(markup(card), /Firewall A|sensor\.fb_/);
 });
 
-test("REST discovery, history rates, sorting, optional services and localized probes", async () => {
+test("REST discovery, history rates, sorting and localized probes", async () => {
   const hass = rest();
   const card = render({ language: "it", prefix: "other" }, hass);
   await Promise.resolve();
@@ -246,11 +247,10 @@ test("REST discovery, history rates, sorting, optional services and localized pr
   assert.doesNotMatch(markup(card), /data-act=/);
 });
 
-test("actions require two clicks and keep their service targets in both data modes", () => {
+test("integration actions require two clicks and keep their explicit service target", () => {
   const { Card, timers } = loadCard();
   for (const [hass, config, domain, services, target] of [
-    [integration(), { language: "it" }, "opnsense", ["system_reboot", "system_halt"], { device_id: "fw" }],
-    [rest(), { language: "fr", prefix: "other" }, "rest_command", ["opnsense_reboot", "opnsense_halt"], {}],
+    [integration(), { language: "it", show_actions: true, device: "fw" }, "opnsense", ["system_reboot", "system_halt"], { device_id: "fw" }],
   ]) {
     const calls = [];
     hass.callService = (...args) => calls.push(args);
@@ -297,7 +297,7 @@ test("missing and unavailable entities render safely in the selected language", 
   assert.doesNotMatch(markup(card), /Aggiornato|Disconnessa/);
   assert.match(markup(card), /—/);
   assert.match(markup(render({ language: "it" }, { states: {} })), /Nessun firewall OPNsense trovato/);
-  assert.match(markup(render({}, { states: {} })), /Aucun pare-feu OPNsense trouvé/);
+  assert.match(markup(render({}, { states: {} })), /No OPNsense firewall found/);
 });
 
 test("English formats counts, decimals, uptime and rates with localized labels", () => {
@@ -334,4 +334,83 @@ test("each locale has all French keys and the same interpolation variables", () 
   }
   assert.deepEqual(Object.keys(text).sort(), ["en", "fr", "it"]);
   for (const locale of Object.values(text)) check(text.fr, locale);
+});
+
+test("power actions fail closed on wrong target, missing service, and config change", () => {
+  const hass = integration();
+  const calls = [];
+  hass.callService = (...args) => calls.push(args);
+  const card = render({}, hass);
+  const click = (action) => {
+    const event = new Event("click");
+    Object.defineProperty(event, "target", { value: { closest: () => ({ dataset: { act: action } }) } });
+    card.shadowRoot.dispatchEvent(event);
+  };
+  assert.doesNotMatch(markup(card), /data-act=/);
+  click("halt"); click("halt");
+  card.setConfig({ show_actions: true });
+  click("reboot"); click("reboot");
+  card.setConfig({ show_actions: true, device: "fw" });
+  click("unexpected"); click("unexpected");
+  click("halt");
+  card.setConfig({ show_actions: true, device: "second" });
+  click("halt");
+  assert.equal(calls.length, 0);
+  delete hass.devices.second;
+  click("halt");
+  card.setConfig({ show_actions: true, device: "fw" });
+  click("reboot");
+  delete hass.services.opnsense.system_reboot;
+  click("reboot");
+  assert.equal(calls.length, 0);
+  const restHass = rest();
+  restHass.callService = (...args) => calls.push(args);
+  assert.doesNotMatch(markup(render({ prefix: "other", show_actions: true }, restHass)), /data-act=/);
+});
+
+test("unknown gateways are not healthy and CSS declarations cannot be injected", () => {
+  const hass = integration();
+  hass.states["sensor.fb_gateway_lan_status"] = state("force_down");
+  hass.states["sensor.fb_gateway_wan_status"] = state("unavailable");
+  const card = render({ language: "en", icon_color: "red; background: url(https://example.invalid)" }, hass);
+  assert.doesNotMatch(markup(card), /Internet OK|example\.invalid/);
+  assert.match(markup(card), /srv-led na/);
+});
+
+test("reserved interface and gateway names cannot mutate prototypes", () => {
+  const hass = integration();
+  for (const id of ["sensor.fb_interface___proto___status", "sensor.fb_gateway_constructor_status"]) {
+    hass.states[id] = state("online");
+    hass.entities[id] = { platform: "opnsense", device_id: "fw" };
+  }
+  const card = render({}, hass);
+  assert.ok(Object.hasOwn(card._map.ifaces, "__proto__"));
+  assert.ok(Object.hasOwn(card._map.gws, "constructor"));
+});
+
+test("expired confirmations cannot execute even when the timer has not fired", () => {
+  const hass = integration();
+  const calls = [];
+  hass.callService = (...args) => calls.push(args);
+  const card = render({ show_actions: true, device: "fw" }, hass);
+  const click = () => {
+    const event = new Event("click");
+    Object.defineProperty(event, "target", { value: { closest: () => ({ dataset: { act: "reboot" } }) } });
+    card.shadowRoot.dispatchEvent(event);
+  };
+  click();
+  card._armedUntil = Date.now() - 1;
+  click();
+  assert.equal(calls.length, 0);
+  click();
+  assert.equal(calls.length, 1);
+});
+
+test("hostile sensor labels and firmware text are escaped", () => {
+  const hass = integration();
+  hass.states["sensor.fb_gateway_wan_status"].attributes.friendly_name = "OPNsense Gateway <img src=x onerror=alert(1)> Status";
+  hass.states["update.fb_firmware"].attributes.latest_version = "<img src=x onerror=alert(1)>";
+  const html = markup(render({ language: "en" }, hass));
+  assert.doesNotMatch(html, /<img src=x/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });
